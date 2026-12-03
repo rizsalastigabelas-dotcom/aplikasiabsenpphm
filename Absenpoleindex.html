@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Absensi &amp; Laporan Harian PPHM v4.0 Cloud</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    .ttd-multiply { mix-blend-mode: multiply; }
+    .kop-border { border-bottom: 3px double #111827; }
+    .nav-active { background: #047857; color: #ffffff; box-shadow: 0 4px 12px rgba(4,120,87,0.22); }
+    .tab-active { border-bottom: 2px solid #059669; color: #047857; font-weight: 700; }
+    .status-btn { transition: all 0.15s ease; }
+    .status-btn:active { transform: scale(0.95); }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    /* Print Styles */
+    #print-area { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        display: block !important;
+        position: absolute;
+        left: 0; top: 0; width: 100%;
+        background: #fff;
+        color: #000;
+        padding: 0;
+        margin: 0;
+      }
+      @page { size: A4; margin: 14mm 15mm; }
+      .no-print { display: none !important; }
+      .page-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- LOADING OVERLAY -->
+  <div id="loading-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-xs w-full text-center mx-4">
+      <div class="w-12 h-12 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mx-auto mb-4"></div>
+      <h3 id="loading-title" class="font-bold text-slate-800 text-base">Memproses Data...</h3>
+      <p id="loading-desc" class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar</p>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-emerald-700 text-white px-7 py-6 text-center relative">
+        <div id="login-logo-wrap" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center overflow-hidden">
+          <svg class="w-9 h-9 text-emerald-100" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">Sistem Absensi &amp; Laporan PPHM</h1>
+        <p class="text-emerald-100 text-xs mt-1">Aplikasi Terpadu Pengasuh &amp; Pengurus Pondok • v4.0 Cloud</p>
+        <div id="login-cloud-badge" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-emerald-50">
+          <span class="w-2 h-2 rounded-full bg-amber-300"></span> Mode Offline / Lokal
+        </div>
+      </div>
+
+      <form id="login-form" class="p-7 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Username</label>
+          <input id="login-username" type="text" required autocomplete="username" placeholder="Masukkan username..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Masukkan password..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+        </div>
+        <div id="login-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition">
+          Masuk ke Aplikasi
+        </button>
+
+        <div class="pt-3 border-t border-slate-100">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase text-center mb-2">Klik Cepat Akun Demo</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="quickLogin('kiyai','1234')" class="px-2 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition">
+              Admin Kiyai<br><span class="font-normal text-[10px] opacity-80">kiyai / 1234</span>
+            </button>
+            <button type="button" onclick="quickLogin('ustadz1','1111')" class="px-2 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+              Pengurus 1<br><span class="font-normal text-[10px] opacity-80">ustadz1 / 1111</span>
+            </button>
+            <button type="button" onclick="quickLogin('ustadz2','2222')" class="px-2 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition">
+              Pengurus 2<br><span class="font-normal text-[10px] opacity-80">ustadz2 / 2222</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-68 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200" style="width: 268px;">
+      <div class="p-4 border-b border-slate-100 flex items-center gap-3">
+        <div id="sidebar-logo" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0 overflow-hidden">
+          PPHM
+        </div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-sm text-slate-800 truncate">Absensi PPHM</div>
+          <div id="sidebar-role-badge" class="text-[11px] font-semibold text-emerald-700 truncate">Admin Kiyai</div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="ml-auto lg:hidden p-1.5 text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm font-medium"></nav>
+
+      <div class="p-3 border-t border-slate-100 bg-slate-50/80 space-y-2">
+        <div id="sidebar-cloud-status" class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+          <span class="flex items-center gap-2 font-semibold text-slate-600">
+            <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="cloud-label">Offline Lokal</span>
+          </span>
+          <button id="btn-sync-now" onclick="syncFromCloud(true)" class="hidden text-[11px] font-bold text-emerald-700 hover:underline">Sync ↻</button>
+        </div>
+        <div class="flex items-center justify-between px-2 pt-1">
+          <div class="min-w-0">
+            <div id="current-user-name" class="text-xs font-bold text-slate-700 truncate">User</div>
+            <div id="current-user-uname" class="text-[11px] text-slate-400 truncate">@user</div>
+          </div>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar Mobile & Desktop -->
+      <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 lg:px-7 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base lg:text-lg font-extrabold text-slate-800 truncate">Beranda</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 truncate hidden sm:block">Ringkasan operasional pondok pesantren</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="today-badge" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold"></span>
+          <button onclick="switchPage('laporan')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            + Laporan Harian
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic Section -->
+      <main id="main-content" class="flex-1 p-4 lg:p-7 max-w-7xl w-full mx-auto space-y-6"></main>
+    </div>
+  </div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-overlay" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modal-title" class="font-extrabold text-slate-800 text-base">Detail</h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 font-bold">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+      <div id="modal-footer" class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA (OFFICIAL A4 PDF) -->
+  <div id="print-area"></div>
+
+<script>
+// =========================================================================
+// 1. CONSTANTS, CODE.GS TEMPLATE & DEFAULT DATA
+// =========================================================================
+const STORAGE_KEY = 'pphm_absensi_state_v4';
+const CLOUD_URL_KEY = 'pphm_cloud_script_url_v4';
+const SESSION_KEY = 'pphm_logged_user_v4';
+const CODE_GS_SOURCE = "/**\n * =========================================================================\n * SERVER DATABASE ONLINE (GOOGLE SHEETS & GOOGLE DRIVE)\n * SISTEM ABSENSI & LAPORAN HARIAN PPHM v4.0 CLOUD\n * =========================================================================\n * Cara Pasang:\n * 1. Buka https://sheets.new untuk membuat Google Sheets baru.\n * 2. Klik menu Ekstensi -> Apps Script.\n * 3. Hapus kode bawaan, tempel seluruh kode ini, lalu tekan Ctrl+S (Simpan).\n * 4. Klik Terapkan (Deploy) -> Deployment baru -> Jenis: Aplikasi Web.\n *    - Jalankan sebagai: Saya (Me)\n *    - Yang memiliki akses: Siapa saja (Anyone)\n * 5. Klik Terapkan, izinkan akses Google, lalu salin URL Aplikasi Web-nya.\n * 6. Tempel URL tersebut ke menu \"Database Online (Cloud)\" di aplikasi web.\n */\n\nconst SHEET_NAMES = {\n  STATE: 'PPHM_Data_Utama',\n  LAPORAN_LOG: 'Log_Laporan_Harian',\n  ABSEN_LOG: 'Log_Absensi_Kegiatan'\n};\nconst DRIVE_FOLDER_NAME = 'Foto_Bukti_PPHM';\n\nfunction doGet(e) {\n  try {\n    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';\n    if (action === 'ping') {\n      return jsonResponse({ ok: true, message: 'Server PPHM Cloud aktif!', version: '4.0', timestamp: new Date().toISOString() });\n    }\n    if (action === 'load') {\n      const state = readFullState_();\n      return jsonResponse({ ok: true, data: state, timestamp: new Date().toISOString() });\n    }\n    return jsonResponse({ ok: false, error: 'Action tidak dikenal: ' + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: err.toString() });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';\n    const payload = JSON.parse(raw);\n    const action = payload.action || '';\n\n    if (action === 'ping') {\n      return jsonResponse({ ok: true, message: 'Koneksi POST PPHM Cloud berhasil!', version: '4.0' });\n    }\n\n    if (action === 'uploadPhoto') {\n      const url = saveBase64ToDrive_(payload.base64, payload.filename || ('bukti_' + Date.now() + '.jpg'));\n      return jsonResponse({ ok: true, url: url });\n    }\n\n    if (action === 'saveState') {\n      const state = payload.data || {};\n      writeFullState_(state);\n      syncHumanReadableLogs_(state);\n      return jsonResponse({ ok: true, message: 'Seluruh data berhasil disinkronkan ke Google Sheets.', timestamp: new Date().toISOString() });\n    }\n\n    if (action === 'saveDailyReport') {\n      const report = payload.report;\n      const state = readFullState_() || {};\n      if (!Array.isArray(state.dailyReports)) state.dailyReports = [];\n      const idx = state.dailyReports.findIndex(r => r.id === report.id);\n      if (idx >= 0) state.dailyReports[idx] = report;\n      else state.dailyReports.unshift(report);\n      writeFullState_(state);\n      syncHumanReadableLogs_(state);\n      return jsonResponse({ ok: true, message: 'Laporan harian tersimpan di Cloud.', report: report });\n    }\n\n    if (action === 'saveActivitySession') {\n      const session = payload.session;\n      const state = readFullState_() || {};\n      if (!Array.isArray(state.activitySessions)) state.activitySessions = [];\n      const idx = state.activitySessions.findIndex(s => s.id === session.id);\n      if (idx >= 0) state.activitySessions[idx] = session;\n      else state.activitySessions.unshift(session);\n      writeFullState_(state);\n      syncHumanReadableLogs_(state);\n      return jsonResponse({ ok: true, message: 'Sesi absensi tersimpan di Cloud.', session: session });\n    }\n\n    return jsonResponse({ ok: false, error: 'Action POST tidak dikenal: ' + action });\n  } catch (err) {\n    return jsonResponse({ ok: false, error: err.toString() });\n  }\n}\n\nfunction jsonResponse(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction getOrCreateSheet_(name) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sh = ss.getSheetByName(name);\n  if (!sh) sh = ss.insertSheet(name);\n  return sh;\n}\n\nfunction writeFullState_(state) {\n  const sh = getOrCreateSheet_(SHEET_NAMES.STATE);\n  const str = JSON.stringify(state);\n  const chunkSize = 45000;\n  const rows = [['Chunk_Index', 'Data_JSON', 'Updated_At']];\n  const now = new Date().toISOString();\n  for (let i = 0; i < str.length; i += chunkSize) {\n    rows.push([Math.floor(i / chunkSize), str.substring(i, i + chunkSize), now]);\n  }\n  sh.clearContents();\n  sh.getRange(1, 1, rows.length, 3).setValues(rows);\n}\n\nfunction readFullState_() {\n  const sh = getOrCreateSheet_(SHEET_NAMES.STATE);\n  const lastRow = sh.getLastRow();\n  if (lastRow < 2) return null;\n  const vals = sh.getRange(2, 2, lastRow - 1, 1).getValues();\n  const joined = vals.map(r => r[0] || '').join('');\n  if (!joined) return null;\n  return JSON.parse(joined);\n}\n\nfunction syncHumanReadableLogs_(state) {\n  try {\n    const shLap = getOrCreateSheet_(SHEET_NAMES.LAPORAN_LOG);\n    const lapRows = [[\n      'Tanggal', 'Hari', 'Pelapor', 'Ustadz Hadir', 'Ustadz Tidak Hadir',\n      'Ronda Hadir', 'Kontrol Malam Selesai', 'Izin Pulang', 'Pulang Sakit',\n      'Sakit di Pondok', 'Pelanggaran', 'Catatan Pengasuh', 'Ikrar Amanah', 'Waktu Input'\n    ]];\n    (state.dailyReports || []).forEach(r => {\n      const uList = r.ustadzAttendance || [];\n      const uHadir = uList.filter(u => u.status === 'Hadir').length;\n      const uAbsen = uList.filter(u => u.status !== 'Hadir').map(u => u.name + ' (' + u.status + ')').join('; ');\n      const rList = r.rondaAttendance || [];\n      const rHadir = rList.filter(x => x.status === 'Hadir').length + '/' + rList.length;\n      const cList = r.kontrolMalam || [];\n      const cDone = cList.filter(c => c.checked).length + '/' + cList.length;\n      lapRows.push([\n        r.date || '',\n        r.dayName || '',\n        r.reporterName || '',\n        uHadir + '/' + uList.length,\n        uAbsen || '-',\n        rHadir,\n        cDone,\n        (r.izinPulang || []).map(x => x.santriName + ' (' + x.lamaHari + ' hr, kembali ' + x.tglKembali + ')').join('; ') || '-',\n        (r.pulangSakit || []).map(x => x.santriName + ' (' + x.ket + ')').join('; ') || '-',\n        (r.sakitPondok || []).map(x => x.santriName + ' (' + x.ket + ')').join('; ') || '-',\n        (r.pelanggaran || []).map(x => x.santriName + ' - ' + x.jenis).join('; ') || '-',\n        r.catatanPengasuh || '-',\n        r.ikrarAmanah ? 'YA (Abdinah ampon ngelaksana agi amanah)' : 'TIDAK',\n        r.updatedAt || ''\n      ]);\n    });\n    shLap.clearContents();\n    shLap.getRange(1, 1, lapRows.length, lapRows[0].length).setValues(lapRows);\n\n    const shAbs = getOrCreateSheet_(SHEET_NAMES.ABSEN_LOG);\n    const absRows = [['Tanggal', 'Kegiatan', 'Petugas', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alfa', 'Total Santri', 'Persentase Hadir']];\n    (state.activitySessions || []).forEach(s => {\n      const recs = s.records || [];\n      const H = recs.filter(x => x.status === 'H').length;\n      const T = recs.filter(x => x.status === 'T').length;\n      const I = recs.filter(x => x.status === 'I').length;\n      const S = recs.filter(x => x.status === 'S').length;\n      const A = recs.filter(x => x.status === 'A').length;\n      const tot = recs.length || 1;\n      const pct = Math.round(((H + T) / tot) * 100) + '%';\n      absRows.push([s.date || '', s.activityName || '', s.reporterName || '', H, T, I, S, A, recs.length, pct]);\n    });\n    shAbs.clearContents();\n    shAbs.getRange(1, 1, absRows.length, absRows[0].length).setValues(absRows);\n  } catch (e) {}\n}\n\nfunction saveBase64ToDrive_(dataUrl, filename) {\n  const folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);\n  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(DRIVE_FOLDER_NAME);\n  let mimeType = 'image/jpeg';\n  let base64Data = dataUrl;\n  if (dataUrl.indexOf(',') > -1) {\n    const parts = dataUrl.split(',');\n    const match = parts[0].match(/data:(.*?);base64/);\n    if (match) mimeType = match[1];\n    base64Data = parts[1];\n  }\n  const bytes = Utilities.base64Decode(base64Data);\n  const blob = Utilities.newBlob(bytes, mimeType, filename);\n  const file = folder.createFile(blob);\n  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);\n  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';\n}";
+
+const DAY_NAMES = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const KONTROL_DEFAULT = [
+  'Gerbang Putri sudah terkunci',
+  'Kondusif santri Jam 23.00 sudah tidur',
+  'Matikan lampu-lampu yang tidak perlu',
+  'Kondusif tidak ada masyarakat luar kecuali santri di masjid dan sekitar lingkungan pondok',
+  'Kondusif santri tidak keluyuran',
+  'Kondusif santri tidak bergurau/gaduh'
+];
+const PELANGGARAN_OPTIONS = [
+  'Keluar pondok tanpa izin (ghosob/kabur)',
+  'Membawa HP / barang terlarang',
+  'Tidak ikut jamaah / kegiatan wajib',
+  'Gaduh / melanggar jam malam (>23.00)',
+  'Merokok di lingkungan pondok',
+  'Tidak menjaga kebersihan kamar/lingkungan',
+  'Lainnya'
+];
+
+function uid(prefix='id') {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getDayNameIndo(dateStr) {
+  if (!dateStr) return 'Senin';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return DAY_NAMES[dt.getDay()] || 'Senin';
+}
+
+function formatDateIndo(dateStr) {
+  if (!dateStr) return '-';
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  return `${d} ${months[m - 1]} ${y}`;
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function getDefaultState() {
+  const today = todayISO();
+  const d1 = new Date(); d1.setDate(d1.getDate() - 1);
+  const yesterday = `${d1.getFullYear()}-${String(d1.getMonth()+1).padStart(2,'0')}-${String(d1.getDate()).padStart(2,'0')}`;
+  return {
+    users: [
+      { id: 'u_kiyai', name: 'KH. Pengasuh Pondok (Admin)', username: 'kiyai', password: '1234', role: 'kiyai' },
+      { id: 'u_pengurus1', name: 'Ust. Ahmad Fauzi', username: 'ustadz1', password: '1111', role: 'pengurus' },
+      { id: 'u_pengurus2', name: 'Ust. M. Sholeh', username: 'ustadz2', password: '2222', role: 'pengurus' }
+    ],
+    santri: [
+      { id: 's1', nis: '2026001', name: 'Ahmad Zaki Mubarok', kamar: 'Al-Falah 01', kelasMadin: '3 Ulya', kelasFormal: 'XII MA', wali: 'Bpk. Sulaiman (08123456001)' },
+      { id: 's2', nis: '2026002', name: 'Muhammad Rizqi Pratama', kamar: 'Al-Falah 01', kelasMadin: '2 Ulya', kelasFormal: 'XI MA', wali: 'Bpk. Hendra (08123456002)' },
+      { id: 's3', nis: '2026003', name: 'Fajar Hidayatullah', kamar: 'Al-Falah 02', kelasMadin: '1 Ulya', kelasFormal: 'X MA', wali: 'Bpk. Ridwan (08123456003)' },
+      { id: 's4', nis: '2026004', name: 'Luqman Hakim', kamar: 'Al-Falah 02', kelasMadin: '3 Wustho', kelasFormal: 'IX MTs', wali: 'Bpk. Mahfud (08123456004)' },
+      { id: 's5', nis: '2026005', name: 'Nabil Maulana', kamar: 'An-Nur 01', kelasMadin: '2 Wustho', kelasFormal: 'VIII MTs', wali: 'Bpk. Syafi'i (08123456005)' },
+      { id: 's6', nis: '2026006', name: 'Siti Aisyah Rahma', kamar: 'Putri Khadijah 01', kelasMadin: '3 Ulya', kelasFormal: 'XII MA', wali: 'Ibu Aminah (08123456006)' },
+      { id: 's7', nis: '2026007', name: 'Fatimatuz Zahro', kamar: 'Putri Khadijah 01', kelasMadin: '2 Ulya', kelasFormal: 'XI MA', wali: 'Bpk. Hasan (08123456007)' },
+      { id: 's8', nis: '2026008', name: 'Aulia Putri Salsabila', kamar: 'Putri Aisyah 02', kelasMadin: '1 Wustho', kelasFormal: 'VII MTs', wali: 'Ibu Halimah (08123456008)' }
+    ],
+    ustadz: [
+      { id: 'g1', name: 'Ust. Ahmad Fauzi', bidang: 'Fiqih / Fathul Qorib', hp: '081211112221' },
+      { id: 'g2', name: 'Ust. M. Sholeh', bidang: 'Nahwu / Alfiyah', hp: '081211112222' },
+      { id: 'g3', name: 'Ust. Abdurrahman', bidang: 'Tauhid & Akhlaq', hp: '081211112223' },
+      { id: 'g4', name: 'Ust. Zainal Abidin', bidang: 'Tafsir Jalalain', hp: '081211112224' },
+      { id: 'g5', name: 'Ust. Khoirul Anam', bidang: 'Shorof & I'lal', hp: '081211112225' },
+      { id: 'g6', name: 'Ust. Badrul Munir', bidang: 'Tahfidz Al-Qur'an', hp: '081211112226' }
+    ],
+    rondaSchedule: {
+      'Senin': ['g1', 'g3'],
+      'Selasa': ['g2', 'g4'],
+      'Rabu': ['g5', 'g6'],
+      'Kamis': ['g1', 'g4'],
+      'Jumat': ['g2', 'g5'],
+      'Sabtu': ['g3', 'g6'],
+      'Ahad': ['g1', 'g2']
+    },
+    activities: [
+      'Pengajian Kitab Kuning',
+      'Jamaah Sholat Subuh',
+      'Madrasah Diniyah (Madin)',
+      'Musyawarah Malam',
+      'Kerja Bakti / Ro'an'
+    ],
+    kop: {
+      logo: '',
+      line1: 'YAYASAN PONDOK PESANTREN HIDAYATUL MUBTADIIN',
+      line2: 'PONDOK PESANTREN HIDAYATUL MUBTADIIN (PPHM)',
+      line3: 'Jl. Raya Pesantren No. 01 • Telp. (0355) 123456 • Email: admin@pphm.ponpes.id',
+      kiyaiName: 'KH. Pengasuh Pondok Pesantren',
+      kiyaiTitle: 'Pengasuh Pondok Pesantren (PPHM)',
+      city: 'Tulungagung',
+      ttdKiyai: '',
+      ttdWhiteBg: true,
+      ttdSize: 88,
+      stempel: '',
+      showPetugasTtd: true
+    },
+    dailyReports: [
+      {
+        id: 'rep_demo_1',
+        date: today,
+        dayName: getDayNameIndo(today),
+        reporterId: 'u_pengurus1',
+        reporterName: 'Ust. Ahmad Fauzi',
+        ustadzAttendance: [
+          { ustadzId: 'g1', name: 'Ust. Ahmad Fauzi', status: 'Hadir', note: '' },
+          { ustadzId: 'g2', name: 'Ust. M. Sholeh', status: 'Hadir', note: '' },
+          { ustadzId: 'g3', name: 'Ust. Abdurrahman', status: 'Izin', note: 'Ada keperluan keluarga' },
+          { ustadzId: 'g4', name: 'Ust. Zainal Abidin', status: 'Hadir', note: '' },
+          { ustadzId: 'g5', name: 'Ust. Khoirul Anam', status: 'Hadir', note: '' },
+          { ustadzId: 'g6', name: 'Ust. Badrul Munir', status: 'Hadir', note: '' }
+        ],
+        ustadzPhotos: [],
+        rondaAttendance: [
+          { ustadzId: 'g1', name: 'Ust. Ahmad Fauzi', status: 'Hadir', pengganti: '' },
+          { ustadzId: 'g3', name: 'Ust. Abdurrahman', status: 'Izin', pengganti: 'Ust. Khoirul Anam' }
+        ],
+        kontrolMalam: KONTROL_DEFAULT.map(label => ({ label, checked: true })),
+        kontrolNote: 'Lingkungan pondok aman dan terkendali hingga pukul 03.00 WIB.',
+        kontrolPhotos: [],
+        izinPulang: [
+          { santriId: 's3', santriName: 'Fajar Hidayatullah', info: '1 Ulya • X MA • Al-Falah 02', lamaHari: '3', tglKembali: today, alasan: 'Acara nikahan kakak' }
+        ],
+        pulangSakit: [],
+        sakitPondok: [
+          { santriId: 's5', santriName: 'Nabil Maulana', info: '2 Wustho • VIII MTs • An-Nur 01', ket: 'Demam ringan, sudah minum obat & istirahat di UKP' }
+        ],
+        pelanggaran: [],
+        catatanPengasuh: 'Secara keseluruhan kegiatan Madin dan keamanan malam berjalan lancar, mohon doa restu Kyai.',
+        ikrarAmanah: true,
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'rep_demo_2',
+        date: yesterday,
+        dayName: getDayNameIndo(yesterday),
+        reporterId: 'u_pengurus2',
+        reporterName: 'Ust. M. Sholeh',
+        ustadzAttendance: [
+          { ustadzId: 'g1', name: 'Ust. Ahmad Fauzi', status: 'Hadir', note: '' },
+          { ustadzId: 'g2', name: 'Ust. M. Sholeh', status: 'Hadir', note: '' },
+          { ustadzId: 'g3', name: 'Ust. Abdurrahman', status: 'Hadir', note: '' },
+          { ustadzId: 'g4', name: 'Ust. Zainal Abidin', status: 'Sakit', note: 'Flu' },
+          { ustadzId: 'g5', name: 'Ust. Khoirul Anam', status: 'Hadir', note: '' },
+          { ustadzId: 'g6', name: 'Ust. Badrul Munir', status: 'Hadir', note: '' }
+        ],
+        ustadzPhotos: [],
+        rondaAttendance: [
+          { ustadzId: 'g2', name: 'Ust. M. Sholeh', status: 'Hadir', pengganti: '' },
+          { ustadzId: 'g4', name: 'Ust. Zainal Abidin', status: 'Sakit', pengganti: 'Ust. Badrul Munir' }
+        ],
+        kontrolMalam: KONTROL_DEFAULT.map((label, i) => ({ label, checked: i !== 2 })),
+        kontrolNote: 'Lampu kamar mandi belakang masih menyala saat patroli pertama, sudah dimatikan petugas.',
+        kontrolPhotos: [],
+        izinPulang: [],
+        pulangSakit: [],
+        sakitPondok: [],
+        pelanggaran: [
+          { santriId: 's4', santriName: 'Luqman Hakim', info: '3 Wustho • IX MTs • Al-Falah 02', jenis: 'Gaduh / melanggar jam malam (>23.00)', sanksi: 'Teguran lisan & membaca istighfar 100x' }
+        ],
+        catatanPengasuh: 'Mohon arahan terkait jadwal ronda tambahan menjelang ujian madin.',
+        ikrarAmanah: true,
+        updatedAt: new Date(Date.now() - 86400000).toISOString()
+      }
+    ],
+    activitySessions: [
+      {
+        id: 'act_demo_1',
+        date: today,
+        activityName: 'Pengajian Kitab Kuning',
+        reporterId: 'u_pengurus1',
+        reporterName: 'Ust. Ahmad Fauzi',
+        records: [
+          { santriId: 's1', name: 'Ahmad Zaki Mubarok', kamar: 'Al-Falah 01', kelasMadin: '3 Ulya', status: 'H', note: '' },
+          { santriId: 's2', name: 'Muhammad Rizqi Pratama', kamar: 'Al-Falah 01', kelasMadin: '2 Ulya', status: 'H', note: '' },
+          { santriId: 's3', name: 'Fajar Hidayatullah', kamar: 'Al-Falah 02', kelasMadin: '1 Ulya', status: 'I', note: 'Izin pulang' },
+          { santriId: 's4', name: 'Luqman Hakim', kamar: 'Al-Falah 02', kelasMadin: '3 Wustho', status: 'T', note: 'Telat 10 menit' },
+          { santriId: 's5', name: 'Nabil Maulana', kamar: 'An-Nur 01', kelasMadin: '2 Wustho', status: 'S', note: 'Demam' },
+          { santriId: 's6', name: 'Siti Aisyah Rahma', kamar: 'Putri Khadijah 01', kelasMadin: '3 Ulya', status: 'H', note: '' },
+          { santriId: 's7', name: 'Fatimatuz Zahro', kamar: 'Putri Khadijah 01', kelasMadin: '2 Ulya', status: 'H', note: '' },
+          { santriId: 's8', name: 'Aulia Putri Salsabila', kamar: 'Putri Aisyah 02', kelasMadin: '1 Wustho', status: 'H', note: '' }
+        ],
+        updatedAt: new Date().toISOString()
+      }
+    ]
+  };
+}
+
+// =========================================================================
+// 2. GLOBAL APPLICATION STATE
+// =========================================================================
+let state = loadLocalState();
+let currentUser = null;
+let currentPage = 'dashboard';
+let cloudUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+let chartInstance = null;
+
+// Draft state for Laporan Harian & Absensi Kegiatan
+let reportDraft = null;
+let activityDraft = null;
+let rekapSubtab = 'laporan';
+let masterSubtab = 'santri';
+
+function loadLocalState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const def = getDefaultState();
+      return {
+        ...def,
+        ...parsed,
+        kop: { ...def.kop, ...(parsed.kop || {}) },
+        rondaSchedule: { ...def.rondaSchedule, ...(parsed.rondaSchedule || {}) }
+      };
+    }
+  } catch (e) {
+    console.error('Load state error:', e);
+  }
+  const def = getDefaultState();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+  return def;
+}
+
+function saveLocalState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    toast('Penyimpanan browser penuh! Hapus beberapa foto lama atau aktifkan Mode Online Cloud.', 'error');
+  }
+}
+
+function isKiyai() {
+  return currentUser && currentUser.role === 'kiyai';
+}
+
+// =========================================================================
+// 3. UI HELPERS (LOADING, TOAST, MODAL, IMAGE COMPRESSION)
+// =========================================================================
+function showLoading(title = 'Memproses...', desc = 'Mohon tunggu sebentar') {
+  document.getElementById('loading-title').textContent = title;
+  document.getElementById('loading-desc').textContent = desc;
+  const el = document.getElementById('loading-overlay');
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+}
+
+function hideLoading() {
+  const el = document.getElementById('loading-overlay');
+  el.classList.add('hidden');
+  el.classList.remove('flex');
+}
+
+function toast(msg, type = 'success') {
+  const colors = {
+    success: 'bg-emerald-700 text-white',
+    error: 'bg-rose-600 text-white',
+    info: 'bg-slate-800 text-white',
+    warn: 'bg-amber-600 text-white'
+  };
+  const div = document.createElement('div');
+  div.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300`;
+  div.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+  document.getElementById('toast-container').appendChild(div);
+  setTimeout(() => {
+    div.style.opacity = '0';
+    setTimeout(() => div.remove(), 300);
+  }, 3400);
+}
+
+function openModal(title, bodyHtml, footerHtml = '') {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-footer').innerHTML = footerHtml || `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">Tutup</button>`;
+  const ov = document.getElementById('modal-overlay');
+  ov.classList.remove('hidden');
+  ov.classList.add('flex');
+}
+
+function closeModal() {
+  const ov = document.getElementById('modal-overlay');
+  ov.classList.add('hidden');
+  ov.classList.remove('flex');
+}
+
+function toggleSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('sidebar-backdrop');
+  if (open) {
+    sb.classList.remove('-translate-x-full');
+    bd.classList.remove('hidden');
+  } else {
+    sb.classList.add('-translate-x-full');
+    bd.classList.add('hidden');
+  }
+}
+
+function compressImageFile(file, maxWidth = 900, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const isPng = file.type === 'image/png';
+        if (!isPng) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const outType = isPng ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outType, quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// =========================================================================
+// 4. CLOUD SYNC ENGINE (GOOGLE SHEETS & DRIVE)
+// =========================================================================
+function updateCloudBadges() {
+  const active = Boolean(cloudUrl && cloudUrl.trim());
+  const loginBadge = document.getElementById('login-cloud-badge');
+  if (loginBadge) {
+    loginBadge.innerHTML = active
+      ? `<span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span> Terhubung ke Database Online (Cloud)`
+      : `<span class="w-2 h-2 rounded-full bg-amber-300"></span> Mode Offline / Lokal`;
+  }
+  const dot = document.getElementById('cloud-dot');
+  const lbl = document.getElementById('cloud-label');
+  const btn = document.getElementById('btn-sync-now');
+  if (dot && lbl && btn) {
+    if (active) {
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+      lbl.textContent = 'Online Cloud';
+      btn.classList.remove('hidden');
+    } else {
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+      lbl.textContent = 'Offline Lokal';
+      btn.classList.add('hidden');
+    }
+  }
+}
+
+async function cloudPost(payload, customUrl = null) {
+  const url = (customUrl || cloudUrl || '').trim();
+  if (!url) throw new Error('URL Cloud belum diatur');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Gagal memproses di server Cloud');
+  return data;
+}
+
+async function cloudGet(action = 'load', customUrl = null) {
+  const url = (customUrl || cloudUrl || '').trim();
+  if (!url) throw new Error('URL Cloud belum diatur');
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Gagal mengambil data Cloud');
+  return data;
+}
+
+async function syncFromCloud(showUI = true) {
+  if (!cloudUrl) return false;
+  if (showUI) showLoading('Menarik Data Cloud...', 'Menghubungkan ke Google Sheets PPHM');
+  try {
+    const res = await cloudGet('load');
+    if (res.data && typeof res.data === 'object') {
+      const def = getDefaultState();
+      state = {
+        ...def,
+        ...res.data,
+        kop: { ...def.kop, ...(res.data.kop || {}) },
+        rondaSchedule: { ...def.rondaSchedule, ...(res.data.rondaSchedule || {}) }
+      };
+      saveLocalState();
+      if (currentUser) {
+        const updatedUser = state.users.find(u => u.id === currentUser.id);
+        if (updatedUser) currentUser = updatedUser;
+        renderApp();
+      }
+      if (showUI) toast('Data terbaru dari Google Sheets berhasil dimuat!', 'success');
+    } else {
+      if (showUI) toast('Database Cloud masih kosong. Silakan kirim data lokal dari menu Kiyai.', 'info');
+    }
+    return true;
+  } catch (err) {
+    console.error(err);
+    if (showUI) toast('Gagal terhubung ke Cloud: ' + err.message, 'error');
+    return false;
+  } finally {
+    if (showUI) hideLoading();
+  }
+}
+
+async function pushFullStateToCloud(silent = false) {
+  saveLocalState();
+  if (!cloudUrl) return true;
+  if (!silent) showLoading('Menyimpan ke Cloud...', 'Menyinkronkan data ke Google Sheets');
+  try {
+    await cloudPost({ action: 'saveState', data: state });
+    if (!silent) toast('Seluruh data berhasil disinkronkan ke Google Sheets!', 'success');
+    return true;
+  } catch (err) {
+    console.error(err);
+    if (!silent) toast('Tersimpan lokal, namun gagal sinkron ke Cloud: ' + err.message, 'warn');
+    return false;
+  } finally {
+    if (!silent) hideLoading();
+  }
+}
+
+async function uploadPendingPhotosToDrive(photos, prefix) {
+  if (!cloudUrl || !Array.isArray(photos) || photos.length === 0) return photos || [];
+  const result = [];
+  for (let i = 0; i < photos.length; i++) {
+    const p = photos[i];
+    if (typeof p === 'string' && p.startsWith('data:image')) {
+      showLoading('Mengunggah Foto Bukti...', `Foto ${i + 1} dari ${photos.length} ke Google Drive`);
+      try {
+        const up = await cloudPost({ action: 'uploadPhoto', base64: p, filename: `${prefix}_${Date.now()}_${i+1}.jpg` });
+        result.push(up.url || p);
+      } catch (e) {
+        result.push(p);
+      }
+    } else {
+      result.push(p);
+    }
+  }
+  return result;
+}
+
+// =========================================================================
+// 5. AUTHENTICATION & URL AUTO-CONFIG
+// =========================================================================
+async function checkUrlCloudParam() {
+  const params = new URLSearchParams(window.location.search);
+  const incoming = params.get('cloud') || params.get('script');
+  if (incoming && incoming.startsWith('http')) {
+    cloudUrl = incoming.trim();
+    localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+    updateCloudBadges();
+    await syncFromCloud(true);
+    toast('Link Pondok otomatis terhubung ke Database Online!', 'success');
+  }
+}
+
+function quickLogin(u, p) {
+  document.getElementById('login-username').value = u;
+  document.getElementById('login-password').value = p;
+  document.getElementById('login-form').dispatchEvent(new Event('submit'));
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const uname = document.getElementById('login-username').value.trim();
+  const pwd = document.getElementById('login-password').value.trim();
+  const errBox = document.getElementById('login-error');
+  errBox.classList.add('hidden');
+
+  if (cloudUrl) {
+    await syncFromCloud(true);
+  }
+
+  const user = (state.users || []).find(x => x.username.toLowerCase() === uname.toLowerCase() && x.password === pwd);
+  if (!user) {
+    errBox.textContent = 'Username atau password salah. Pastikan akun sudah dibuat oleh Admin Kiyai.';
+    errBox.classList.remove('hidden');
+    return;
+  }
+
+  currentUser = user;
+  localStorage.setItem(SESSION_KEY, user.id);
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  currentPage = 'dashboard';
+  renderApp();
+  toast(`Selamat datang, ${user.name}`, 'success');
+});
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('login-view').classList.remove('hidden');
+  document.getElementById('login-password').value = '';
+  updateCloudBadges();
+}
+
+// =========================================================================
+// 6. NAVIGATION & SHELL RENDERING
+// =========================================================================
+function getMenuItems() {
+  const base = [
+    { id: 'dashboard', label: 'Beranda', icon: '🏠', desc: 'Ringkasan laporan & statistik kehadiran' },
+    { id: 'laporan', label: 'Laporan Harian & Malam', icon: '📋', desc: 'Form terpadu A–E: Madin, Ronda, Kontrol & Santri' },
+    { id: 'absensi', label: 'Absensi Kegiatan Rutin', icon: '✅', desc: 'Ceklis cepat kehadiran santri per kegiatan' },
+    { id: 'rekap', label: isKiyai() ? 'Rekap Semua Pengurus' : 'Rekap Laporan Saya', icon: '📊', desc: isKiyai() ? 'Pantau semua laporan pengurus, ekspor Excel & Cetak PDF' : 'Riwayat laporan pribadi, ekspor Excel & Cetak PDF' }
+  ];
+  if (isKiyai()) {
+    base.push(
+      { id: 'master', label: 'Master Data Pondok', icon: '🗂️', desc: 'Santri, Kartu QR, Ustadz, Jadwal Ronda & Akun Pengurus' },
+      { id: 'kop', label: 'Pengaturan Kop & TTD', icon: '🖋️', desc: 'Upload Logo, Kop Surat, Stempel & TTD Kiyai' },
+      { id: 'cloud', label: 'Database Online (Cloud)', icon: '☁️', desc: 'Sinkronisasi Google Sheets & Link WA Pengurus' }
+    );
+  }
+  return base;
+}
+
+function switchPage(pageId) {
+  const allowed = getMenuItems().map(m => m.id);
+  if (!allowed.includes(pageId)) pageId = 'dashboard';
+  currentPage = pageId;
+  toggleSidebar(false);
+  renderApp();
+}
+
+function renderApp() {
+  updateCloudBadges();
+  // Sidebar brand & user info
+  const sLogo = document.getElementById('sidebar-logo');
+  if (state.kop.logo) {
+    sLogo.innerHTML = `<img src="${state.kop.logo}" class="w-full h-full object-contain bg-white p-0.5" alt="Logo"/>`;
+  } else {
+    sLogo.textContent = 'PPHM';
+  }
+  document.getElementById('sidebar-role-badge').textContent = isKiyai() ? '👑 Admin Kiyai (Akses Penuh)' : '🛡️ Pengurus Pondok';
+  document.getElementById('current-user-name').textContent = currentUser.name;
+  document.getElementById('current-user-uname').textContent = '@' + currentUser.username;
+  document.getElementById('today-badge').textContent = `📅 ${getDayNameIndo(todayISO())}, ${formatDateIndo(todayISO())}`;
+
+  // Render nav
+  const menus = getMenuItems();
+  const navEl = document.getElementById('sidebar-nav');
+  navEl.innerHTML = menus.map(m => `
+    <button onclick="switchPage('${m.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition ${currentPage === m.id ? 'nav-active' : 'text-slate-600 hover:bg-slate-100'}">
+      <span class="text-base">${m.icon}</span>
+      <span class="truncate">${m.label}</span>
+    </button>
+  `).join('');
+
+  const activeMenu = menus.find(m => m.id === currentPage) || menus[0];
+  document.getElementById('page-title').textContent = activeMenu.label;
+  document.getElementById('page-subtitle').textContent = activeMenu.desc;
+
+  // Render active page
+  const main = document.getElementById('main-content');
+  if (currentPage === 'dashboard') renderDashboard(main);
+  else if (currentPage === 'laporan') renderLaporanPage(main);
+  else if (currentPage === 'absensi') renderAbsensiPage(main);
+  else if (currentPage === 'rekap') renderRekapPage(main);
+  else if (currentPage === 'master') renderMasterPage(main);
+  else if (currentPage === 'kop') renderKopPage(main);
+  else if (currentPage === 'cloud') renderCloudPage(main);
+}
+
+// Filtered getters based on role
+function getVisibleDailyReports() {
+  const list = state.dailyReports || [];
+  if (isKiyai()) return list;
+  return list.filter(r => r.reporterId === currentUser.id);
+}
+
+function getVisibleActivitySessions() {
+  const list = state.activitySessions || [];
+  if (isKiyai()) return list;
+  return list.filter(s => s.reporterId === currentUser.id);
+}
+
+// =========================================================================
+// 7. PAGE: DASHBOARD
+// =========================================================================
+function renderDashboard(container) {
+  const reps = getVisibleDailyReports();
+  const sess = getVisibleActivitySessions();
+
+  let cH = 0, cT = 0, cI = 0, cS = 0, cA = 0;
+  sess.forEach(s => (s.records || []).forEach(r => {
+    if (r.status === 'H') cH++;
+    else if (r.status === 'T') cT++;
+    else if (r.status === 'I') cI++;
+    else if (r.status === 'S') cS++;
+    else if (r.status === 'A') cA++;
+  }));
+  const totalRec = cH + cT + cI + cS + cA;
+  const pctHadir = totalRec ? Math.round(((cH + cT) / totalRec) * 100) : 0;
+
+  container.innerHTML = `
+    ${!isKiyai() ? `
+      <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-start gap-3">
+        <span class="text-xl">🛡️</span>
+        <div class="text-xs text-sky-900">
+          <div class="font-bold text-sm">Mode Pengurus Pondok (${escapeHtml(currentUser.name)})</div>
+          <p class="mt-0.5 text-sky-700">Anda dapat mengisi Laporan Harian &amp; Absensi Kegiatan, serta melihat rekap laporan milik Anda sendiri. Seluruh laporan akan otomatis terkumpul ke akun Admin Kiyai.</p>
+        </div>
+      </div>
+    ` : `
+      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-200">Panel Pengasuh / Admin Kiyai</div>
+          <h3 class="text-lg font-extrabold mt-0.5">Assalamu'alaikum, ${escapeHtml(currentUser.name)}</h3>
+          <p class="text-xs text-emerald-100 mt-1">Anda memiliki akses penuh memantau seluruh catatan pengurus, mengatur jadwal ronda, kop surat, hingga database online.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button onclick="switchPage('rekap')" class="px-4 py-2 rounded-xl bg-white text-emerald-800 text-xs font-bold hover:bg-emerald-50">Lihat Semua Laporan</button>
+          <button onclick="switchPage('cloud')" class="px-4 py-2 rounded-xl bg-emerald-900/50 border border-emerald-400/40 text-white text-xs font-bold hover:bg-emerald-900/70">☁️ Database Cloud</button>
+        </div>
+      </div>
+    `}
+
+    <!-- KPI CARDS -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-xs font-semibold text-slate-500">Total Data Santri</div>
+        <div class="text-2xl font-extrabold text-slate-800 mt-1">${(state.santri || []).length}</div>
+        <div class="text-[11px] text-emerald-600 font-semibold mt-1">Terdaftar aktif</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-xs font-semibold text-slate-500">Ustadz / Guru Madin</div>
+        <div class="text-2xl font-extrabold text-slate-800 mt-1">${(state.ustadz || []).length}</div>
+        <div class="text-[11px] text-sky-600 font-semibold mt-1">Terjadwal Madin &amp; Ronda</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-xs font-semibold text-slate-500">${isKiyai() ? 'Total Laporan Harian' : 'Laporan Harian Saya'}</div>
+        <div class="text-2xl font-extrabold text-emerald-700 mt-1">${reps.length}</div>
+        <div class="text-[11px] text-slate-500 mt-1">Form A–E tersimpan</div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="text-xs font-semibold text-slate-500">Kehadiran Kegiatan</div>
+        <div class="text-2xl font-extrabold text-amber-600 mt-1">${pctHadir}%</div>
+        <div class="text-[11px] text-slate-500 mt-1">Dari ${sess.length} sesi tercatat</div>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+      <!-- CHART -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <h3 class="font-bold text-slate-800 text-sm mb-1">Distribusi Kehadiran Kegiatan</h3>
+        <p class="text-xs text-slate-500 mb-4">Hadir, Terlambat, Izin, Sakit &amp; Alfa</p>
+        <div class="h-56 flex items-center justify-center">
+          <canvas id="dash-chart"></canvas>
+        </div>
+        <div class="grid grid-cols-5 gap-1 text-center mt-4 text-[11px] font-bold">
+          <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700">H: ${cH}</div>
+          <div class="p-1.5 rounded-lg bg-amber-50 text-amber-700">T: ${cT}</div>
+          <div class="p-1.5 rounded-lg bg-sky-50 text-sky-700">I: ${cI}</div>
+          <div class="p-1.5 rounded-lg bg-purple-50 text-purple-700">S: ${cS}</div>
+          <div class="p-1.5 rounded-lg bg-rose-50 text-rose-700">A: ${cA}</div>
+        </div>
+      </div>
+
+      <!-- RECENT DAILY REPORTS -->
+      <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">5 Laporan Harian &amp; Malam Terbaru</h3>
+            <p class="text-xs text-slate-500">Klik item untuk melihat detail lengkap atau mencetak PDF</p>
+          </div>
+          <button onclick="switchPage('laporan')" class="text-xs font-bold text-emerald-700 hover:underline">+ Buat Baru</button>
+        </div>
+        <div class="space-y-2.5 flex-1">
+          ${reps.length === 0 ? `<div class="text-center py-10 text-xs text-slate-400">Belum ada laporan harian tercatat.</div>` :
+            reps.slice(0, 5).map(r => {
+              const kDone = (r.kontrolMalam || []).filter(k => k.checked).length;
+              const kTot = (r.kontrolMalam || []).length || 6;
+              const pelCount = (r.pelanggaran || []).length;
+              return `
+                <div onclick="viewReportDetail('${r.id}')" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-sm text-slate-800">${escapeHtml(r.dayName)}, ${formatDateIndo(r.date)}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">👤 ${escapeHtml(r.reporterName)}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-1">Catatan: ${escapeHtml(r.catatanPengasuh || '-')}</p>
+                  </div>
+                  <div class="flex items-center gap-2 text-[11px] font-bold shrink-0">
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">Kontrol ${kDone}/${kTot}</span>
+                    ${pelCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">${pelCount} Pelanggaran</span>` : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">Aman</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render Chart.js
+  const ctx = document.getElementById('dash-chart');
+  if (ctx) {
+    if (chartInstance) chartInstance.destroy();
+    const hasData = totalRec > 0;
+    chartInstance = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: hasData ? ['Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alfa'] : ['Belum ada data'],
+        datasets: [{
+          data: hasData ? [cH, cT, cI, cS, cA] : [1],
+          backgroundColor: hasData ? ['#10b981', '#f59e0b', '#0ea5e9', '#a855f7', '#f43f5e'] : ['#e2e8f0'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+        }
+      }
+    });
+  }
+}
+
+// =========================================================================
+// 8. PAGE: LAPORAN HARIAN & MALAM TERPADU (FORM A–E)
+// =========================================================================
+function createFreshReportDraft(dateStr = todayISO()) {
+  const dayName = getDayNameIndo(dateStr);
+  const scheduledIds = (state.rondaSchedule && state.rondaSchedule[dayName]) || [];
+  const rondaList = scheduledIds.map(id => {
+    const g = (state.ustadz || []).find(u => u.id === id);
+    return g ? { ustadzId: g.id, name: g.name, status: 'Hadir', pengganti: '' } : null;
+  }).filter(Boolean);
+
+  return {
+    id: uid('rep'),
+    isEdit: false,
+    date: dateStr,
+    dayName: dayName,
+    reporterId: currentUser.id,
+    reporterName: currentUser.name,
+    ustadzAttendance: (state.ustadz || []).map(u => ({ ustadzId: u.id, name: u.name, status: 'Hadir', note: '' })),
+    ustadzPhotos: [],
+    rondaAttendance: rondaList,
+    kontrolMalam: KONTROL_DEFAULT.map(label => ({ label, checked: false })),
+    kontrolNote: '',
+    kontrolPhotos: [],
+    izinPulang: [],
+    pulangSakit: [],
+    sakitPondok: [],
+    pelanggaran: [],
+    catatanPengasuh: '',
+    ikrarAmanah: false
+  };
+}
+
+function editDailyReport(repId) {
+  const found = (state.dailyReports || []).find(r => r.id === repId);
+  if (!found) return;
+  if (!isKiyai() && found.reporterId !== currentUser.id) {
+    toast('Anda tidak memiliki akses mengedit laporan pengurus lain.', 'error');
+    return;
+  }
+  reportDraft = JSON.parse(JSON.stringify(found));
+  reportDraft.isEdit = true;
+  closeModal();
+  switchPage('laporan');
+}
+
+function renderLaporanPage(container) {
+  if (!reportDraft) reportDraft = createFreshReportDraft();
+
+  container.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">${reportDraft.isEdit ? '✏️ Mode Edit Laporan' : '📝 Laporan Baru'}</span>
+          <span class="text-xs text-slate-500">Pelapor: <strong class="text-slate-800">${escapeHtml(reportDraft.reporterName)}</strong></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="text-xs font-bold text-slate-600">Tanggal:</label>
+        <input type="date" value="${reportDraft.date}" onchange="onReportDateChange(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+        <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-bold">Hari ${escapeHtml(reportDraft.dayName)}</span>
+        <button onclick="resetReportDraft()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Reset Form</button>
+      </div>
+    </div>
+
+    <!-- BAGIAN A: ABSEN USTADZ / GURU MADIN -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-emerald-900 text-sm">A. ABSEN USTADZ / GURU MADIN</h3>
+          <p class="text-xs text-emerald-700">Tandai kehadiran guru madin &amp; lampirkan foto bukti (maks 5 foto)</p>
+        </div>
+        <button type="button" onclick="markAllUstadzHadir()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✓ Semua Hadir</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="divide-y divide-slate-100">
+          ${reportDraft.ustadzAttendance.map((u, idx) => `
+            <div class="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
+              <div class="font-semibold text-sm text-slate-800">${idx + 1}. ${escapeHtml(u.name)}</div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${['Hadir','Izin','Sakit','Alpa'].map(st => {
+                  const active = u.status === st;
+                  const cls = {
+                    'Hadir': active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50',
+                    'Izin': active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-sky-50',
+                    'Sakit': active ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-purple-50',
+                    'Alpa': active ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'
+                  }[st];
+                  return `<button type="button" onclick="setUstadzStatus(${idx}, '${st}')" class="status-btn px-3 py-1 rounded-lg text-xs font-bold ${cls}">${st}</button>`;
+                }).join('')}
+                <input type="text" value="${escapeHtml(u.note || '')}" oninput="reportDraft.ustadzAttendance[${idx}].note = this.value" placeholder="Keterangan..." class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-40 outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700">📸 Foto Bukti Absen Ustadz/Madin (${reportDraft.ustadzPhotos.length}/5)</label>
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+              + Upload Foto
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleReportPhotos(event, 'ustadzPhotos')" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${reportDraft.ustadzPhotos.length === 0 ? `<span class="text-xs text-slate-400">Belum ada foto bukti diunggah.</span>` :
+              reportDraft.ustadzPhotos.map((src, i) => `
+                <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200 group">
+                  <img src="${src}" class="w-full h-full object-cover" />
+                  <button type="button" onclick="removeReportPhoto('ustadzPhotos', ${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN B: RONDA / PIKET JAGA MALAM -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-indigo-900 text-sm">B. RONDA / PIKET JAGA MALAM (Jadwal Hari ${escapeHtml(reportDraft.dayName)})</h3>
+          <p class="text-xs text-indigo-700">Petugas otomatis terisi sesuai jadwal piket. Isi kolom pengganti bila berhalangan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="add-ronda-select" class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold">
+            <option value="">+ Tambah Petugas Lain...</option>
+            ${(state.ustadz || []).map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('')}
+          </select>
+          <button type="button" onclick="addExtraRonda()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Tambah</button>
+        </div>
+      </div>
+      <div class="p-5">
+        ${reportDraft.rondaAttendance.length === 0 ? `<div class="text-xs text-slate-400">Belum ada jadwal piket di hari ${escapeHtml(reportDraft.dayName)}. Tambahkan dari dropdown di atas atau atur di Master Data.</div>` : `
+          <div class="divide-y divide-slate-100">
+            ${reportDraft.rondaAttendance.map((r, idx) => `
+              <div class="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                <div class="font-semibold text-sm text-slate-800">${idx + 1}. ${escapeHtml(r.name)}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${['Hadir','Izin','Sakit','Alpa'].map(st => {
+                    const active = r.status === st;
+                    const cls = {
+                      'Hadir': active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600',
+                      'Izin': active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600',
+                      'Sakit': active ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600',
+                      'Alpa': active ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }[st];
+                    return `<button type="button" onclick="setRondaStatus(${idx}, '${st}')" class="status-btn px-3 py-1 rounded-lg text-xs font-bold ${cls}">${st}</button>`;
+                  }).join('')}
+                  <input type="text" value="${escapeHtml(r.pengganti || '')}" oninput="reportDraft.rondaAttendance[${idx}].pengganti = this.value" placeholder="Nama Pengganti (jika ada)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-44 outline-none focus:border-indigo-500" />
+                  <button type="button" onclick="reportDraft.rondaAttendance.splice(${idx},1); renderLaporanPage(document.getElementById('main-content'));" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </section>
+
+    <!-- BAGIAN C: KONTROL MALAM -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-sm">C. KONTROL MALAM</h3>
+          <p class="text-xs text-slate-300">Centang seluruh poin pengecekan keamanan &amp; ketertiban malam pondok</p>
+        </div>
+        <button type="button" onclick="checkAllKontrol()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold">✓ Centang Semua</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-2.5">
+          ${reportDraft.kontrolMalam.map((item, idx) => `
+            <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${item.checked ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+              <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="reportDraft.kontrolMalam[${idx}].checked = this.checked; renderLaporanPage(document.getElementById('main-content'));" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded" />
+              <span class="text-xs font-semibold text-slate-800">${escapeHtml(item.label)}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Tambahan Kontrol Malam (Opsional)</label>
+          <input type="text" value="${escapeHtml(reportDraft.kontrolNote || '')}" oninput="reportDraft.kontrolNote = this.value" placeholder="Misal: Situasi kondusif, gerbang terkunci pukul 22.30 WIB..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700">📸 Foto Bukti Kegiatan Kontrol Malam (${reportDraft.kontrolPhotos.length}/5)</label>
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+              + Upload Foto
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleReportPhotos(event, 'kontrolPhotos')" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${reportDraft.kontrolPhotos.length === 0 ? `<span class="text-xs text-slate-400">Belum ada foto bukti kontrol malam.</span>` :
+              reportDraft.kontrolPhotos.map((src, i) => `
+                <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200">
+                  <img src="${src}" class="w-full h-full object-cover" />
+                  <button type="button" onclick="removeReportPhoto('kontrolPhotos', ${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN D: MONITORING SANTRI (AUTOCOMPLETE PENCARIAN OTOMATIS) -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-50 border-b border-amber-100">
+        <h3 class="font-extrabold text-amber-900 text-sm">D. MONITORING SANTRI (Izin Pulang, Sakit &amp; Pelanggaran)</h3>
+        <p class="text-xs text-amber-700">Cukup cari nama santri — Kelas Madin, Formal &amp; Kamar langsung terisi otomatis tanpa ketik ulang!</p>
+      </div>
+      <div class="p-5 grid lg:grid-cols-2 gap-5">
+        <!-- D1: Santri Izin Pulang -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/50">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-xs text-slate-800 uppercase">🏠 1. Santri Izin Pulang ke Rumah</h4>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">${reportDraft.izinPulang.length} santri</span>
+          </div>
+          <div class="relative">
+            <input id="search-izin" type="text" oninput="searchSantriBox('izin', this.value)" placeholder="Ketik nama/NIS santri..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="results-izin" class="hidden absolute left-0 right-0 top-10 z-20 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            ${reportDraft.izinPulang.map((x, i) => `
+              <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-slate-800">${escapeHtml(x.santriName)}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">${escapeHtml(x.info)}</div>
+                  </div>
+                  <button type="button" onclick="reportDraft.izinPulang.splice(${i},1); renderLaporanPage(document.getElementById('main-content'));" class="text-rose-500 text-xs font-bold">✕</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" min="1" value="${escapeHtml(x.lamaHari || '')}" oninput="reportDraft.izinPulang[${i}].lamaHari = this.value" placeholder="Berapa hari?" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                  <input type="date" value="${escapeHtml(x.tglKembali || '')}" onchange="reportDraft.izinPulang[${i}].tglKembali = this.value" title="Tanggal Kembali" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                </div>
+                <input type="text" value="${escapeHtml(x.alasan || '')}" oninput="reportDraft.izinPulang[${i}].alasan = this.value" placeholder="Alasan izin pulang..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+              </div>
+            `).join('') || `<p class="text-[11px] text-slate-400">Tidak ada santri izin pulang.</p>`}
+          </div>
+        </div>
+
+        <!-- D2: Santri Pulang Karena Sakit -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/50">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-xs text-slate-800 uppercase">🚑 2. Santri Pulang Karena Sakit</h4>
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold">${reportDraft.pulangSakit.length} santri</span>
+          </div>
+          <div class="relative">
+            <input id="search-pulangSakit" type="text" oninput="searchSantriBox('pulangSakit', this.value)" placeholder="Ketik nama/NIS santri..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="results-pulangSakit" class="hidden absolute left-0 right-0 top-10 z-20 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            ${reportDraft.pulangSakit.map((x, i) => `
+              <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-slate-800">${escapeHtml(x.santriName)}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">${escapeHtml(x.info)}</div>
+                  </div>
+                  <button type="button" onclick="reportDraft.pulangSakit.splice(${i},1); renderLaporanPage(document.getElementById('main-content'));" class="text-rose-500 text-xs font-bold">✕</button>
+                </div>
+                <input type="text" value="${escapeHtml(x.ket || '')}" oninput="reportDraft.pulangSakit[${i}].ket = this.value" placeholder="Sakit apa &amp; dijemput siapa..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+              </div>
+            `).join('') || `<p class="text-[11px] text-slate-400">Tidak ada santri pulang karena sakit.</p>`}
+          </div>
+        </div>
+
+        <!-- D3: Santri Sakit Ada di Pondok -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/50">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-xs text-slate-800 uppercase">🩺 3. Santri Sakit Ada di Pondok</h4>
+            <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">${reportDraft.sakitPondok.length} santri</span>
+          </div>
+          <div class="relative">
+            <input id="search-sakitPondok" type="text" oninput="searchSantriBox('sakitPondok', this.value)" placeholder="Ketik nama/NIS santri..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="results-sakitPondok" class="hidden absolute left-0 right-0 top-10 z-20 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            ${reportDraft.sakitPondok.map((x, i) => `
+              <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-slate-800">${escapeHtml(x.santriName)}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">${escapeHtml(x.info)}</div>
+                  </div>
+                  <button type="button" onclick="reportDraft.sakitPondok.splice(${i},1); renderLaporanPage(document.getElementById('main-content'));" class="text-rose-500 text-xs font-bold">✕</button>
+                </div>
+                <input type="text" value="${escapeHtml(x.ket || '')}" oninput="reportDraft.sakitPondok[${i}].ket = this.value" placeholder="Keluhan &amp; penanganan / obat..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+              </div>
+            `).join('') || `<p class="text-[11px] text-slate-400">Alhamdulillah tidak ada santri sakit di pondok.</p>`}
+          </div>
+        </div>
+
+        <!-- D4: Santri Melanggar -->
+        <div class="border border-rose-200 rounded-2xl p-4 space-y-3 bg-rose-50/30">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-xs text-rose-900 uppercase">⚠️ 4. Santri Yang Melanggar</h4>
+            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">${reportDraft.pelanggaran.length} santri</span>
+          </div>
+          <div class="relative">
+            <input id="search-pelanggaran" type="text" oninput="searchSantriBox('pelanggaran', this.value)" placeholder="Ketik nama/NIS santri..." class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-xs outline-none focus:ring-2 focus:ring-rose-400" />
+            <div id="results-pelanggaran" class="hidden absolute left-0 right-0 top-10 z-20 bg-white border border-slate-200 rounded-xl shadow-xl max-h-44 overflow-y-auto"></div>
+          </div>
+          <div class="space-y-2">
+            ${reportDraft.pelanggaran.map((x, i) => `
+              <div class="p-3 bg-white rounded-xl border border-rose-200 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-slate-800">${escapeHtml(x.santriName)}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">${escapeHtml(x.info)}</div>
+                  </div>
+                  <button type="button" onclick="reportDraft.pelanggaran.splice(${i},1); renderLaporanPage(document.getElementById('main-content'));" class="text-rose-500 text-xs font-bold">✕</button>
+                </div>
+                <select onchange="reportDraft.pelanggaran[${i}].jenis = this.value" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+                  ${PELANGGARAN_OPTIONS.map(opt => `<option value="${escapeHtml(opt)}" ${x.jenis === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                </select>
+                <input type="text" value="${escapeHtml(x.sanksi || '')}" oninput="reportDraft.pelanggaran[${i}].sanksi = this.value" placeholder="Detail pelanggaran / sanksi / tindak lanjut..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+              </div>
+            `).join('') || `<p class="text-[11px] text-slate-400">Tidak ada pelanggaran tercatat.</p>`}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAGIAN E: CATATAN UNTUK PENGASUH & IKRAR AMANAH -->
+    <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-emerald-800 text-white">
+        <h3 class="font-extrabold text-sm">E. CATATAN UNTUK PENGASUH PONDOK &amp; IKRAR AMANAH</h3>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan / Laporan Khusus Untuk Pengasuh Pondok (Kiyai)</label>
+          <textarea rows="3" oninput="reportDraft.catatanPengasuh = this.value" placeholder="Tulis laporan situasi umum, kendala, atau hal penting yang perlu diketahui Pengasuh..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-500">${escapeHtml(reportDraft.catatanPengasuh || '')}</textarea>
+        </div>
+        <label class="flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition ${reportDraft.ikrarAmanah ? 'bg-emerald-50 border-emerald-500' : 'bg-amber-50 border-amber-300'}">
+          <input id="ikrar-checkbox" type="checkbox" ${reportDraft.ikrarAmanah ? 'checked' : ''} onchange="reportDraft.ikrarAmanah = this.checked; renderLaporanPage(document.getElementById('main-content'));" class="w-5 h-5 accent-emerald-600 rounded shrink-0" />
+          <div>
+            <div class="font-extrabold text-sm text-slate-900">Abdinah ampon ngelaksana agi amanah <span class="text-rose-600">*</span></div>
+            <div class="text-[11px] text-slate-600">Wajib dicentang sebagai pernyataan pertanggungjawaban pengurus sebelum menyimpan laporan.</div>
+          </div>
+        </label>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="resetReportDraft()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal / Reset</button>
+          <button type="button" onclick="saveDailyReport()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/25">
+            💾 Simpan Laporan Harian
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function onReportDateChange(newDate) {
+  reportDraft.date = newDate;
+  reportDraft.dayName = getDayNameIndo(newDate);
+  const scheduledIds = (state.rondaSchedule && state.rondaSchedule[reportDraft.dayName]) || [];
+  reportDraft.rondaAttendance = scheduledIds.map(id => {
+    const g = (state.ustadz || []).find(u => u.id === id);
+    return g ? { ustadzId: g.id, name: g.name, status: 'Hadir', pengganti: '' } : null;
+  }).filter(Boolean);
+  renderLaporanPage(document.getElementById('main-content'));
+  toast(`Jadwal ronda otomatis disesuaikan untuk Hari ${reportDraft.dayName}`, 'info');
+}
+
+function resetReportDraft() {
+  reportDraft = createFreshReportDraft();
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function markAllUstadzHadir() {
+  reportDraft.ustadzAttendance.forEach(u => u.status = 'Hadir');
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function setUstadzStatus(idx, st) {
+  reportDraft.ustadzAttendance[idx].status = st;
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function setRondaStatus(idx, st) {
+  reportDraft.rondaAttendance[idx].status = st;
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function addExtraRonda() {
+  const sel = document.getElementById('add-ronda-select');
+  const id = sel.value;
+  if (!id) return;
+  const g = (state.ustadz || []).find(u => u.id === id);
+  if (!g) return;
+  if (reportDraft.rondaAttendance.some(r => r.ustadzId === g.id)) {
+    toast('Petugas tersebut sudah ada di daftar ronda.', 'warn');
+    return;
+  }
+  reportDraft.rondaAttendance.push({ ustadzId: g.id, name: g.name, status: 'Hadir', pengganti: '' });
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function checkAllKontrol() {
+  reportDraft.kontrolMalam.forEach(k => k.checked = true);
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+async function handleReportPhotos(event, field) {
+  const files = Array.from(event.target.files || []);
+  const current = reportDraft[field] || [];
+  const remain = 5 - current.length;
+  if (remain <= 0) {
+    toast('Maksimal 5 foto bukti per bagian.', 'warn');
+    return;
+  }
+  const picked = files.slice(0, remain);
+  showLoading('Mengompresi Foto...', 'Mengoptimalkan ukuran gambar agar ringan');
+  try {
+    for (const f of picked) {
+      if (f.size > 10 * 1024 * 1024) {
+        toast(`File ${f.name} melebihi 10 MB, dilewati.`, 'warn');
+        continue;
+      }
+      const compressed = await compressImageFile(f, 800, 0.7);
+      current.push(compressed);
+    }
+    reportDraft[field] = current;
+    renderLaporanPage(document.getElementById('main-content'));
+  } catch (e) {
+    toast('Gagal memproses foto.', 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function removeReportPhoto(field, idx) {
+  reportDraft[field].splice(idx, 1);
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+function searchSantriBox(type, query) {
+  const box = document.getElementById('results-' + type);
+  const q = (query || '').trim().toLowerCase();
+  if (!q) {
+    box.classList.add('hidden');
+    return;
+  }
+  const matches = (state.santri || []).filter(s =>
+    s.name.toLowerCase().includes(q) || (s.nis || '').toLowerCase().includes(q) || (s.kamar || '').toLowerCase().includes(q)
+  ).slice(0, 8);
+
+  if (matches.length === 0) {
+    box.innerHTML = `<div class="p-3 text-xs text-slate-400">Santri tidak ditemukan.</div>`;
+  } else {
+    box.innerHTML = matches.map(s => `
+      <button type="button" onclick="pickSantriForReport('${type}', '${s.id}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-slate-100 last:border-0">
+        <div class="font-bold text-xs text-slate-800">${escapeHtml(s.name)} <span class="text-slate-400 font-normal">(${escapeHtml(s.nis)})</span></div>
+        <div class="text-[11px] text-emerald-700">${escapeHtml(s.kelasMadin)} • ${escapeHtml(s.kelasFormal)} • ${escapeHtml(s.kamar)}</div>
+      </button>
+    `).join('');
+  }
+  box.classList.remove('hidden');
+}
+
+function pickSantriForReport(type, santriId) {
+  const s = (state.santri || []).find(x => x.id === santriId);
+  if (!s) return;
+  const info = `${s.kelasMadin || '-'} • ${s.kelasFormal || '-'} • ${s.kamar || '-'}`;
+  if (type === 'izin') {
+    reportDraft.izinPulang.push({ santriId: s.id, santriName: s.name, info, lamaHari: '1', tglKembali: todayISO(), alasan: '' });
+  } else if (type === 'pulangSakit') {
+    reportDraft.pulangSakit.push({ santriId: s.id, santriName: s.name, info, ket: '' });
+  } else if (type === 'sakitPondok') {
+    reportDraft.sakitPondok.push({ santriId: s.id, santriName: s.name, info, ket: '' });
+  } else if (type === 'pelanggaran') {
+    reportDraft.pelanggaran.push({ santriId: s.id, santriName: s.name, info, jenis: PELANGGARAN_OPTIONS[0], sanksi: '' });
+  }
+  renderLaporanPage(document.getElementById('main-content'));
+}
+
+async function saveDailyReport() {
+  if (!reportDraft.ikrarAmanah) {
+    toast('Harap centang ikrar "Abdinah ampon ngelaksana agi amanah" terlebih dahulu!', 'error');
+    const cb = document.getElementById('ikrar-checkbox');
+    if (cb) cb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // Upload photos to Drive if cloud mode is active
+  if (cloudUrl) {
+    reportDraft.ustadzPhotos = await uploadPendingPhotosToDrive(reportDraft.ustadzPhotos, 'madin');
+    reportDraft.kontrolPhotos = await uploadPendingPhotosToDrive(reportDraft.kontrolPhotos, 'kontrol');
+  }
+
+  const toSave = { ...reportDraft, updatedAt: new Date().toISOString() };
+  delete toSave.isEdit;
+
+  const idx = (state.dailyReports || []).findIndex(r => r.id === toSave.id);
+  if (idx >= 0) state.dailyReports[idx] = toSave;
+  else state.dailyReports.unshift(toSave);
+
+  saveLocalState();
+  if (cloudUrl) {
+    showLoading('Mengirim ke Server Pondok...', 'Menyimpan laporan harian ke Google Sheets');
+    try {
+      await cloudPost({ action: 'saveDailyReport', report: toSave });
+      toast('Laporan harian tersimpan lokal & otomatis masuk ke HP Kiyai (Cloud)!', 'success');
+    } catch (e) {
+      toast('Tersimpan di perangkat lokal, gagal kirim Cloud: ' + e.message, 'warn');
+    } finally {
+      hideLoading();
+    }
+  } else {
+    toast('Laporan harian berhasil disimpan!', 'success');
+  }
+
+  reportDraft = createFreshReportDraft();
+  switchPage('rekap');
+}
+
+// =========================================================================
+// 9. PAGE: ABSENSI KEGIATAN RUTIN
+// =========================================================================
+function createFreshActivityDraft() {
+  return {
+    id: uid('act'),
+    date: todayISO(),
+    activityName: (state.activities && state.activities[0]) || 'Pengajian Kitab Kuning',
+    filterKamar: '',
+    reporterId: currentUser.id,
+    reporterName: currentUser.name,
+    records: (state.santri || []).map(s => ({
+      santriId: s.id,
+      name: s.name,
+      kamar: s.kamar || '-',
+      kelasMadin: s.kelasMadin || '-',
+      status: 'H',
+      note: ''
+    }))
+  };
+}
+
+function renderAbsensiPage(container) {
+  if (!activityDraft) activityDraft = createFreshActivityDraft();
+  const kamars = [...new Set((state.santri || []).map(s => s.kamar).filter(Boolean))];
+  const filtered = activityDraft.records.filter(r => !activityDraft.filterKamar || r.kamar === activityDraft.filterKamar);
+
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tanggal</label>
+          <input type="date" value="${activityDraft.date}" onchange="activityDraft.date = this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Jenis Kegiatan</label>
+          <select onchange="activityDraft.activityName = this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+            ${(state.activities || []).map(a => `<option value="${escapeHtml(a)}" ${activityDraft.activityName === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Filter Kamar / Komplek</label>
+          <select onchange="activityDraft.filterKamar = this.value; renderAbsensiPage(document.getElementById('main-content'));" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+            <option value="">Semua Kamar (${activityDraft.records.length} santri)</option>
+            ${kamars.map(k => `<option value="${escapeHtml(k)}" ${activityDraft.filterKamar === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex items-end gap-2">
+          <button type="button" onclick="markAllSantriHadir()" class="w-full py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">✓ Tandai Semua Hadir</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[11px]">
+            <tr>
+              <th class="px-3 py-2.5">No</th>
+              <th class="px-3 py-2.5">Nama Santri</th>
+              <th class="px-3 py-2.5">Kamar / Madin</th>
+              <th class="px-3 py-2.5 text-center">Status (H / T / I / S / A)</th>
+              <th class="px-3 py-2.5">Catatan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${filtered.map((rec, i) => {
+              const realIdx = activityDraft.records.findIndex(x => x.santriId === rec.santriId);
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="px-3 py-2.5 text-slate-400 font-semibold">${i + 1}</td>
+                  <td class="px-3 py-2.5 font-bold text-slate-800">${escapeHtml(rec.name)}</td>
+                  <td class="px-3 py-2.5 text-slate-500">${escapeHtml(rec.kamar)} • ${escapeHtml(rec.kelasMadin)}</td>
+                  <td class="px-3 py-2.5">
+                    <div class="flex items-center justify-center gap-1">
+                      ${['H','T','I','S','A'].map(st => {
+                        const act = rec.status === st;
+                        const cls = {
+                          H: act ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600',
+                          T: act ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600',
+                          I: act ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600',
+                          S: act ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600',
+                          A: act ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'
+                        }[st];
+                        return `<button type="button" onclick="setSantriActStatus(${realIdx}, '${st}')" class="status-btn w-8 h-8 rounded-lg font-extrabold text-xs ${cls}">${st}</button>`;
+                      }).join('')}
+                    </div>
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <input type="text" value="${escapeHtml(rec.note || '')}" oninput="activityDraft.records[${realIdx}].note = this.value" placeholder="Ket..." class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-full min-w-[120px]" />
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-between items-center pt-2">
+        <span class="text-xs text-slate-500">H = Hadir • T = Terlambat • I = Izin • S = Sakit • A = Alfa</span>
+        <button type="button" onclick="saveActivitySession()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/25">
+          💾 Simpan Absensi Kegiatan
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function setSantriActStatus(idx, st) {
+  activityDraft.records[idx].status = st;
+  renderAbsensiPage(document.getElementById('main-content'));
+}
+
+function markAllSantriHadir() {
+  activityDraft.records.forEach(r => {
+    if (!activityDraft.filterKamar || r.kamar === activityDraft.filterKamar) r.status = 'H';
+  });
+  renderAbsensiPage(document.getElementById('main-content'));
+}
+
+async function saveActivitySession() {
+  const toSave = {
+    id: activityDraft.id,
+    date: activityDraft.date,
+    activityName: activityDraft.activityName,
+    reporterId: currentUser.id,
+    reporterName: currentUser.name,
+    records: activityDraft.records,
+    updatedAt: new Date().toISOString()
+  };
+  const idx = (state.activitySessions || []).findIndex(s => s.id === toSave.id);
+  if (idx >= 0) state.activitySessions[idx] = toSave;
+  else state.activitySessions.unshift(toSave);
+
+  saveLocalState();
+  if (cloudUrl) {
+    showLoading('Menyimpan Absensi...', 'Mengirim data kehadiran ke Google Sheets');
+    try {
+      await cloudPost({ action: 'saveActivitySession', session: toSave });
+      toast('Absensi kegiatan tersimpan lokal & otomatis masuk Cloud!', 'success');
+    } catch (e) {
+      toast('Tersimpan lokal, gagal sinkron Cloud: ' + e.message, 'warn');
+    } finally {
+      hideLoading();
+    }
+  } else {
+    toast('Sesi absensi kegiatan berhasil disimpan!', 'success');
+  }
+  activityDraft = createFreshActivityDraft();
+  rekapSubtab = 'absensi';
+  switchPage('rekap');
+}
+
+// =========================================================================
+// 10. PAGE: REKAP & LAPORAN RESMI (PDF & EXCEL CSV)
+// =========================================================================
+let rekapFilter = { start: '', end: '', reporter: '', activity: '' };
+
+function renderRekapPage(container) {
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="flex border-b border-slate-200 px-4 pt-3 gap-4">
+        <button onclick="rekapSubtab='laporan'; renderRekapPage(document.getElementById('main-content'));" class="pb-3 text-xs sm:text-sm ${rekapSubtab === 'laporan' ? 'tab-active' : 'text-slate-500 font-semibold'}">📋 Rekap Laporan Harian &amp; Malam</button>
+        <button onclick="rekapSubtab='absensi'; renderRekapPage(document.getElementById('main-content'));" class="pb-3 text-xs sm:text-sm ${rekapSubtab === 'absensi' ? 'tab-active' : 'text-slate-500 font-semibold'}">✅ Rekap Absensi Kegiatan Rutin</button>
+      </div>
+      <div id="rekap-body" class="p-5 space-y-4"></div>
+    </div>
+  `;
+  const body = document.getElementById('rekap-body');
+  if (rekapSubtab === 'laporan') renderRekapLaporan(body);
+  else renderRekapAbsensi(body);
+}
+
+function renderRekapLaporan(el) {
+  let list = getVisibleDailyReports();
+  if (rekapFilter.start) list = list.filter(r => r.date >= rekapFilter.start);
+  if (rekapFilter.end) list = list.filter(r => r.date <= rekapFilter.end);
+  if (isKiyai() && rekapFilter.reporter) list = list.filter(r => r.reporterId === rekapFilter.reporter);
+
+  const reporters = [...new Map((state.users || []).map(u => [u.id, u])).values()];
+
+  el.innerHTML = `
+    <div class="flex flex-wrap items-end justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+      <div class="flex flex-wrap items-end gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Dari Tanggal</label>
+          <input type="date" value="${rekapFilter.start}" onchange="rekapFilter.start=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
+          <input type="date" value="${rekapFilter.end}" onchange="rekapFilter.end=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        ${isKiyai() ? `
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Filter Pengurus</label>
+            <select onchange="rekapFilter.reporter=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="">Semua Pengurus</option>
+              ${reporters.map(u => `<option value="${u.id}" ${rekapFilter.reporter === u.id ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+      </div>
+      <div class="flex gap-2">
+        <button onclick="exportLaporanCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">📥 Excel (.CSV)</button>
+        <button onclick="printRekapLaporanPDF()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🖨️ Cetak / PDF Resmi</button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold">
+          <tr>
+            <th class="px-3 py-2.5">Tanggal</th>
+            <th class="px-3 py-2.5">Pelapor</th>
+            <th class="px-3 py-2.5">Ustadz Madin</th>
+            <th class="px-3 py-2.5">Kontrol Malam</th>
+            <th class="px-3 py-2.5">Monitoring Santri</th>
+            <th class="px-3 py-2.5 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada data laporan harian pada filter ini.</td></tr>` :
+            list.map(r => {
+              const uH = (r.ustadzAttendance || []).filter(u => u.status === 'Hadir').length;
+              const uT = (r.ustadzAttendance || []).length;
+              const kD = (r.kontrolMalam || []).filter(k => k.checked).length;
+              const kT = (r.kontrolMalam || []).length || 6;
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="px-3 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.dayName)}, ${formatDateIndo(r.date)}</td>
+                  <td class="px-3 py-3 font-semibold text-slate-700">${escapeHtml(r.reporterName)}</td>
+                  <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold">${uH}/${uT} Hadir</span></td>
+                  <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">${kD}/${kT} Selesai</span></td>
+                  <td class="px-3 py-3 text-[11px] text-slate-600">
+                    Izin: <b>${(r.izinPulang||[]).length}</b> • Sakit: <b>${(r.pulangSakit||[]).length + (r.sakitPondok||[]).length}</b> • Langgar: <b class="text-rose-600">${(r.pelanggaran||[]).length}</b>
+                  </td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
+                    <button onclick="viewReportDetail('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Detail</button>
+                    <button onclick="printSingleReportPDF('${r.id}')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-white font-bold">PDF</button>
+                    <button onclick="deleteDailyReport('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold">Hapus</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function viewReportDetail(repId) {
+  const r = (state.dailyReports || []).find(x => x.id === repId);
+  if (!r) return;
+  const body = `
+    <div class="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+      <div><span class="text-slate-500">Hari / Tanggal:</span> <b class="text-slate-800">${escapeHtml(r.dayName)}, ${formatDateIndo(r.date)}</b></div>
+      <div><span class="text-slate-500">Pelapor:</span> <b class="text-slate-800">${escapeHtml(r.reporterName)}</b></div>
+    </div>
+
+    <div>
+      <h4 class="font-extrabold text-xs text-emerald-800 uppercase mb-1.5">A. Absen Ustadz / Guru Madin</h4>
+      <div class="grid sm:grid-cols-2 gap-1.5 text-xs">
+        ${(r.ustadzAttendance || []).map(u => `
+          <div class="flex justify-between p-2 rounded-lg border border-slate-100 bg-white">
+            <span>${escapeHtml(u.name)} ${u.note ? `<i class="text-slate-400">(${escapeHtml(u.note)})</i>` : ''}</span>
+            <b class="${u.status === 'Hadir' ? 'text-emerald-600' : 'text-rose-600'}">${escapeHtml(u.status)}</b>
+          </div>
+        `).join('')}
+      </div>
+      ${(r.ustadzPhotos || []).length ? `<div class="flex flex-wrap gap-2 mt-2">${r.ustadzPhotos.map(src => `<a href="${src}" target="_blank"><img src="${src}" class="w-20 h-20 object-cover rounded-lg border"/></a>`).join('')}</div>` : ''}
+    </div>
+
+    <div>
+      <h4 class="font-extrabold text-xs text-indigo-800 uppercase mb-1.5">B. Ronda / Piket Jaga Malam</h4>
+      <div class="space-y-1 text-xs">
+        ${(r.rondaAttendance || []).map(x => `
+          <div class="flex justify-between p-2 rounded-lg border border-slate-100">
+            <span>${escapeHtml(x.name)} ${x.pengganti ? `<span class="text-indigo-600 font-semibold">→ Diganti: ${escapeHtml(x.pengganti)}</span>` : ''}</span>
+            <b class="${x.status === 'Hadir' ? 'text-emerald-600' : 'text-amber-600'}">${escapeHtml(x.status)}</b>
+          </div>
+        `).join('') || '<span class="text-slate-400">-</span>'}
+      </div>
+    </div>
+
+    <div>
+      <h4 class="font-extrabold text-xs text-slate-800 uppercase mb-1.5">C. Kontrol Malam</h4>
+      <div class="grid sm:grid-cols-2 gap-1.5 text-xs">
+        ${(r.kontrolMalam || []).map(k => `
+          <div class="p-2 rounded-lg ${k.checked ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}">
+            ${k.checked ? '✅' : '❌'} ${escapeHtml(k.label)}
+          </div>
+        `).join('')}
+      </div>
+      ${r.kontrolNote ? `<p class="text-xs text-slate-600 mt-2"><b>Catatan Kontrol:</b> ${escapeHtml(r.kontrolNote)}</p>` : ''}
+      ${(r.kontrolPhotos || []).length ? `<div class="flex flex-wrap gap-2 mt-2">${r.kontrolPhotos.map(src => `<a href="${src}" target="_blank"><img src="${src}" class="w-20 h-20 object-cover rounded-lg border"/></a>`).join('')}</div>` : ''}
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-3 text-xs">
+      <div class="p-3 rounded-xl border border-slate-200">
+        <div class="font-bold text-slate-800 mb-1">🏠 Izin Pulang (${(r.izinPulang||[]).length})</div>
+        ${(r.izinPulang||[]).map(x => `<div class="mb-1">• <b>${escapeHtml(x.santriName)}</b> (${escapeHtml(x.info)}) — ${escapeHtml(x.lamaHari)} hr, kembali ${formatDateIndo(x.tglKembali)}. ${escapeHtml(x.alasan)}</div>`).join('') || '<span class="text-slate-400">Nihil</span>'}
+      </div>
+      <div class="p-3 rounded-xl border border-slate-200">
+        <div class="font-bold text-slate-800 mb-1">🚑 Pulang Sakit (${(r.pulangSakit||[]).length})</div>
+        ${(r.pulangSakit||[]).map(x => `<div class="mb-1">• <b>${escapeHtml(x.santriName)}</b> (${escapeHtml(x.info)}) — ${escapeHtml(x.ket)}</div>`).join('') || '<span class="text-slate-400">Nihil</span>'}
+      </div>
+      <div class="p-3 rounded-xl border border-slate-200">
+        <div class="font-bold text-slate-800 mb-1">🩺 Sakit di Pondok (${(r.sakitPondok||[]).length})</div>
+        ${(r.sakitPondok||[]).map(x => `<div class="mb-1">• <b>${escapeHtml(x.santriName)}</b> (${escapeHtml(x.info)}) — ${escapeHtml(x.ket)}</div>`).join('') || '<span class="text-slate-400">Nihil</span>'}
+      </div>
+      <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/30">
+        <div class="font-bold text-rose-800 mb-1">⚠️ Pelanggaran (${(r.pelanggaran||[]).length})</div>
+        ${(r.pelanggaran||[]).map(x => `<div class="mb-1">• <b>${escapeHtml(x.santriName)}</b> (${escapeHtml(x.info)}) — ${escapeHtml(x.jenis)}. <i>${escapeHtml(x.sanksi)}</i></div>`).join('') || '<span class="text-slate-400">Nihil</span>'}
+      </div>
+    </div>
+
+    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
+      <div class="font-bold text-emerald-900">Catatan Untuk Pengasuh Pondok:</div>
+      <p class="text-slate-700">${escapeHtml(r.catatanPengasuh || '-')}</p>
+      <div class="pt-1 font-extrabold text-emerald-700">✓ Ikrar: "Abdinah ampon ngelaksana agi amanah"</div>
+    </div>
+  `;
+  const footer = `
+    <button onclick="editDailyReport('${r.id}')" class="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">✏️ Edit</button>
+    <button onclick="printSingleReportPDF('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">🖨️ Cetak / PDF Resmi</button>
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Tutup</button>
+  `;
+  openModal('Detail Laporan Harian & Malam', body, footer);
+}
+
+async function deleteDailyReport(repId) {
+  if (!confirm('Yakin ingin menghapus laporan ini?')) return;
+  state.dailyReports = (state.dailyReports || []).filter(r => r.id !== repId);
+  await pushFullStateToCloud(false);
+  renderApp();
+}
+
+function renderRekapAbsensi(el) {
+  let sess = getVisibleActivitySessions();
+  if (rekapFilter.start) sess = sess.filter(s => s.date >= rekapFilter.start);
+  if (rekapFilter.end) sess = sess.filter(s => s.date <= rekapFilter.end);
+  if (rekapFilter.activity) sess = sess.filter(s => s.activityName === rekapFilter.activity);
+
+  // Aggregate per santri
+  const map = new Map();
+  (state.santri || []).forEach(s => map.set(s.id, { name: s.name, kamar: s.kamar, kelasMadin: s.kelasMadin, H:0, T:0, I:0, S:0, A:0 }));
+  sess.forEach(s => (s.records || []).forEach(r => {
+    if (!map.has(r.santriId)) map.set(r.santriId, { name: r.name, kamar: r.kamar, kelasMadin: r.kelasMadin, H:0, T:0, I:0, S:0, A:0 });
+    const row = map.get(r.santriId);
+    if (row[r.status] !== undefined) row[r.status]++;
+  }));
+  const rows = [...map.values()];
+
+  el.innerHTML = `
+    <div class="flex flex-wrap items-end justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+      <div class="flex flex-wrap items-end gap-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Dari Tanggal</label>
+          <input type="date" value="${rekapFilter.start}" onchange="rekapFilter.start=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
+          <input type="date" value="${rekapFilter.end}" onchange="rekapFilter.end=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Kegiatan</label>
+          <select onchange="rekapFilter.activity=this.value; renderRekapPage(document.getElementById('main-content'));" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+            <option value="">Semua Kegiatan (${sess.length} sesi)</option>
+            ${(state.activities || []).map(a => `<option value="${escapeHtml(a)}" ${rekapFilter.activity === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="exportAbsensiCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">📥 Excel (.CSV)</button>
+        <button onclick="printRekapAbsensiPDF()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🖨️ Cetak / PDF Resmi</button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold">
+          <tr>
+            <th class="px-3 py-2.5">No</th>
+            <th class="px-3 py-2.5">Nama Santri</th>
+            <th class="px-3 py-2.5">Kamar / Madin</th>
+            <th class="px-3 py-2.5 text-center text-emerald-700">H</th>
+            <th class="px-3 py-2.5 text-center text-amber-700">T</th>
+            <th class="px-3 py-2.5 text-center text-sky-700">I</th>
+            <th class="px-3 py-2.5 text-center text-purple-700">S</th>
+            <th class="px-3 py-2.5 text-center text-rose-700">A</th>
+            <th class="px-3 py-2.5 text-center">% Hadir</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${rows.map((r, i) => {
+            const tot = r.H + r.T + r.I + r.S + r.A;
+            const pct = tot ? Math.round(((r.H + r.T) / tot) * 100) : 0;
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-2.5 text-slate-400">${i + 1}</td>
+                <td class="px-3 py-2.5 font-bold text-slate-800">${escapeHtml(r.name)}</td>
+                <td class="px-3 py-2.5 text-slate-500">${escapeHtml(r.kamar)} • ${escapeHtml(r.kelasMadin)}</td>
+                <td class="px-3 py-2.5 text-center font-bold text-emerald-700">${r.H}</td>
+                <td class="px-3 py-2.5 text-center font-bold text-amber-600">${r.T}</td>
+                <td class="px-3 py-2.5 text-center font-bold text-sky-600">${r.I}</td>
+                <td class="px-3 py-2.5 text-center font-bold text-purple-600">${r.S}</td>
+                <td class="px-3 py-2.5 text-center font-bold text-rose-600">${r.A}</td>
+                <td class="px-3 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold ${pct >= 80 ? 'bg-emerald-100 text-emerald-800' : pct >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${pct}%</span></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function downloadCSV(filename, rows) {
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportLaporanCSV() {
+  const list = getVisibleDailyReports();
+  const rows = [['Tanggal','Hari','Pelapor','Ustadz Hadir','Kontrol Malam','Izin Pulang','Pulang Sakit','Sakit Pondok','Pelanggaran','Catatan Pengasuh']];
+  list.forEach(r => {
+    rows.push([
+      r.date, r.dayName, r.reporterName,
+      `${(r.ustadzAttendance||[]).filter(u=>u.status==='Hadir').length}/${(r.ustadzAttendance||[]).length}`,
+      `${(r.kontrolMalam||[]).filter(k=>k.checked).length}/${(r.kontrolMalam||[]).length}`,
+      (r.izinPulang||[]).map(x=>`${x.santriName} (${x.lamaHari}hr)`).join('; ') || '-',
+      (r.pulangSakit||[]).map(x=>x.santriName).join('; ') || '-',
+      (r.sakitPondok||[]).map(x=>x.santriName).join('; ') || '-',
+      (r.pelanggaran||[]).map(x=>`${x.santriName}: ${x.jenis}`).join('; ') || '-',
+      r.catatanPengasuh || '-'
+    ]);
+  });
+  downloadCSV(`Rekap_Laporan_Harian_PPHM_${todayISO()}.csv`, rows);
+}
+
+function exportAbsensiCSV() {
+  const sess = getVisibleActivitySessions();
+  const map = new Map();
+  (state.santri || []).forEach(s => map.set(s.id, { name: s.name, kamar: s.kamar, kelasMadin: s.kelasMadin, H:0, T:0, I:0, S:0, A:0 }));
+  sess.forEach(s => (s.records || []).forEach(r => {
+    if (!map.has(r.santriId)) map.set(r.santriId, { name: r.name, kamar: r.kamar, kelasMadin: r.kelasMadin, H:0, T:0, I:0, S:0, A:0 });
+    const row = map.get(r.santriId);
+    if (row[r.status] !== undefined) row[r.status]++;
+  }));
+  const rows = [['Nama Santri','Kamar','Kelas Madin','Hadir','Terlambat','Izin','Sakit','Alfa','Persentase Hadir']];
+  map.forEach(r => {
+    const tot = r.H + r.T + r.I + r.S + r.A;
+    const pct = tot ? Math.round(((r.H + r.T) / tot) * 100) + '%' : '0%';
+    rows.push([r.name, r.kamar, r.kelasMadin, r.H, r.T, r.I, r.S, r.A, pct]);
+  });
+  downloadCSV(`Rekap_Absensi_Kegiatan_PPHM_${todayISO()}.csv`, rows);
+}
+
+// =========================================================================
+// 11. OFFICIAL A4 PDF PRINT ENGINE (KOP SURAT + TTD KIYAI + STEMPEL)
+// =========================================================================
+function buildKopHeaderHTML() {
+  const k = state.kop;
+  return `
+    <div style="display:flex;align-items:center;gap:14px;padding-bottom:10px;margin-bottom:14px;border-bottom:3px double #111;">
+      ${k.logo ? `<img src="${k.logo}" style="width:72px;height:72px;object-fit:contain;" />` : ''}
+      <div style="flex:1;text-align:center;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.5px;">${escapeHtml(k.line1)}</div>
+        <div style="font-size:17px;font-weight:900;margin:2px 0;">${escapeHtml(k.line2)}</div>
+        <div style="font-size:10px;color:#333;">${escapeHtml(k.line3)}</div>
+      </div>
+      ${k.logo ? `<div style="width:72px;"></div>` : ''}
+    </div>
+  `;
+}
+
+function buildSignatureFooterHTML(petugasName = '') {
+  const k = state.kop;
+  const ttdH = Number(k.ttdSize || 88);
+  const blend = k.ttdWhiteBg ? 'mix-blend-mode:multiply;' : '';
+  return `
+    <div style="display:flex;justify-content:${k.showPetugasTtd ? 'space-between' : 'flex-end'};margin-top:28px;page-break-inside:avoid;font-size:12px;">
+      ${k.showPetugasTtd ? `
+        <div style="text-align:center;min-width:190px;">
+          <div>&nbsp;</div>
+          <div>Petugas / Pelapor,</div>
+          <div style="height:${ttdH}px;"></div>
+          <div style="font-weight:700;text-decoration:underline;">${escapeHtml(petugasName || currentUser.name)}</div>
+          <div style="font-size:10px;color:#444;">Pengurus Pondok Pesantren</div>
+        </div>
+      ` : ''}
+      <div style="text-align:center;min-width:220px;position:relative;">
+        <div>${escapeHtml(k.city || 'Tulungagung')}, ${formatDateIndo(todayISO())}</div>
+        <div>Mengetahui,</div>
+        <div style="font-weight:700;">${escapeHtml(k.kiyaiTitle)}</div>
+        <div style="height:${ttdH}px;position:relative;display:flex;align-items:center;justify-content:center;">
+          ${k.stempel ? `<img src="${k.stempel}" style="position:absolute;left:18px;height:${Math.round(ttdH*0.95)}px;object-fit:contain;opacity:0.85;mix-blend-mode:multiply;" />` : ''}
+          ${k.ttdKiyai ? `<img src="${k.ttdKiyai}" style="height:${ttdH}px;max-width:180px;object-fit:contain;${blend}" />` : ''}
+        </div>
+        <div style="font-weight:800;text-decoration:underline;">${escapeHtml(k.kiyaiName)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function printSingleReportPDF(repId) {
+  const r = (state.dailyReports || []).find(x => x.id === repId);
+  if (!r) return;
+  const pa = document.getElementById('print-area');
+  pa.innerHTML = `
+    <div style="font-family:Arial,sans-serif;color:#111;font-size:11px;line-height:1.45;">
+      ${buildKopHeaderHTML()}
+      <div style="text-align:center;font-weight:800;font-size:14px;text-decoration:underline;margin-bottom:4px;">LAPORAN HARIAN &amp; KONTROL MALAM PONDOK</div>
+      <div style="text-align:center;font-size:11px;margin-bottom:14px;">Hari/Tanggal: <b>${escapeHtml(r.dayName)}, ${formatDateIndo(r.date)}</b> • Pelapor: <b>${escapeHtml(r.reporterName)}</b></div>
+
+      <div style="font-weight:800;margin:10px 0 4px;">A. ABSEN USTADZ / GURU MADIN</div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:10px;" border="1">
+        <thead><tr style="background:#f1f5f9;"><th style="padding:4px;border:1px solid #333;">No</th><th style="padding:4px;border:1px solid #333;text-align:left;">Nama Ustadz</th><th style="padding:4px;border:1px solid #333;">Status</th><th style="padding:4px;border:1px solid #333;text-align:left;">Keterangan</th></tr></thead>
+        <tbody>
+          ${(r.ustadzAttendance||[]).map((u,i)=>`<tr><td style="padding:4px;border:1px solid #333;text-align:center;">${i+1}</td><td style="padding:4px;border:1px solid #333;">${escapeHtml(u.name)}</td><td style="padding:4px;border:1px solid #333;text-align:center;font-weight:700;">${escapeHtml(u.status)}</td><td style="padding:4px;border:1px solid #333;">${escapeHtml(u.note||'-')}</td></tr>`).join('')}
+        </tbody>
+      </table>
+
+      <div style="font-weight:800;margin:10px 0 4px;">B. RONDA / PIKET JAGA MALAM</div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:10px;" border="1">
+        <thead><tr style="background:#f1f5f9;"><th style="padding:4px;border:1px solid #333;">No</th><th style="padding:4px;border:1px solid #333;text-align:left;">Petugas Ronda</th><th style="padding:4px;border:1px solid #333;">Status</th><th style="padding:4px;border:1px solid #333;text-align:left;">Petugas Pengganti</th></tr></thead>
+        <tbody>
+          ${(r.rondaAttendance||[]).map((x,i)=>`<tr><td style="padding:4px;border:1px solid #333;text-align:center;">${i+1}</td><td style="padding:4px;border:1px solid #333;">${escapeHtml(x.name)}</td><td style="padding:4px;border:1px solid #333;text-align:center;font-weight:700;">${escapeHtml(x.status)}</td><td style="padding:4px;border:1px solid #333;">${escapeHtml(x.pengganti||'-')}</td></tr>`).join('') || '<tr><td colspan="4" style="padding:4px;border:1px solid #333;text-align:center;">-</td></tr>'}
+        </tbody>
+      </table>
+
+      <div style="font-weight:800;margin:10px 0 4px;">C. KONTROL MALAM</div>
+      <ul style="margin:0 0 8px 18px;padding:0;">
+        ${(r.kontrolMalam||[]).map(k=>`<li>[${k.checked ? '✓' : '✗'}] ${escapeHtml(k.label)}</li>`).join('')}
+      </ul>
+      ${r.kontrolNote ? `<div style="margin-bottom:8px;"><b>Catatan Kontrol:</b> ${escapeHtml(r.kontrolNote)}</div>` : ''}
+
+      <div style="font-weight:800;margin:10px 0 4px;">D. MONITORING SANTRI</div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:10px;" border="1">
+        <tr><td style="padding:5px;border:1px solid #333;width:28%;font-weight:700;">Izin Pulang</td><td style="padding:5px;border:1px solid #333;">${(r.izinPulang||[]).map(x=>`${escapeHtml(x.santriName)} (${escapeHtml(x.info)}) - ${escapeHtml(x.lamaHari)} hari, kembali ${formatDateIndo(x.tglKembali)}. ${escapeHtml(x.alasan)}`).join('<br>') || 'Nihil'}</td></tr>
+        <tr><td style="padding:5px;border:1px solid #333;font-weight:700;">Pulang Karena Sakit</td><td style="padding:5px;border:1px solid #333;">${(r.pulangSakit||[]).map(x=>`${escapeHtml(x.santriName)} (${escapeHtml(x.info)}) - ${escapeHtml(x.ket)}`).join('<br>') || 'Nihil'}</td></tr>
+        <tr><td style="padding:5px;border:1px solid #333;font-weight:700;">Sakit di Pondok</td><td style="padding:5px;border:1px solid #333;">${(r.sakitPondok||[]).map(x=>`${escapeHtml(x.santriName)} (${escapeHtml(x.info)}) - ${escapeHtml(x.ket)}`).join('<br>') || 'Nihil'}</td></tr>
+        <tr><td style="padding:5px;border:1px solid #333;font-weight:700;">Santri Melanggar</td><td style="padding:5px;border:1px solid #333;">${(r.pelanggaran||[]).map(x=>`${escapeHtml(x.santriName)} (${escapeHtml(x.info)}) - ${escapeHtml(x.jenis)} (${escapeHtml(x.sanksi)})`) .join('<br>') || 'Nihil'}</td></tr>
+      </table>
+
+      <div style="font-weight:800;margin:10px 0 4px;">E. CATATAN UNTUK PENGASUH PONDOK</div>
+      <div style="border:1px solid #333;padding:6px;min-height:36px;">${escapeHtml(r.catatanPengasuh || '-')}</div>
+      <div style="margin-top:6px;font-weight:700;font-style:italic;">✓ Pernyataan Amanah: "Abdinah ampon ngelaksana agi amanah"</div>
+
+      ${((r.ustadzPhotos||[]).length + (r.kontrolPhotos||[]).length) > 0 ? `
+        <div style="margin-top:12px;">
+          <div style="font-weight:800;margin-bottom:6px;">LAMPIRAN FOTO BUKTI</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${[...(r.ustadzPhotos||[]), ...(r.kontrolPhotos||[])].map(src=>`<img src="${src}" style="width:110px;height:85px;object-fit:cover;border:1px solid #999;" />`).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${buildSignatureFooterHTML(r.reporterName)}
+    </div>
+  `;
+  setTimeout(() => window.print(), 200);
+}
+
+function printRekapLaporanPDF() {
+  const list = getVisibleDailyReports();
+  const pa = document.getElementById('print-area');
+  pa.innerHTML = `
+    <div style="font-family:Arial,sans-serif;color:#111;font-size:11px;">
+      ${buildKopHeaderHTML()}
+      <div style="text-align:center;font-weight:800;font-size:14px;text-decoration:underline;margin-bottom:12px;">REKAPITULASI LAPORAN HARIAN &amp; KONTROL MALAM</div>
+      <table style="width:100%;border-collapse:collapse;" border="1">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:5px;border:1px solid #333;">No</th>
+            <th style="padding:5px;border:1px solid #333;">Tanggal</th>
+            <th style="padding:5px;border:1px solid #333;">Pelapor</th>
+            <th style="padding:5px;border:1px solid #333;">Madin</th>
+            <th style="padding:5px;border:1px solid #333;">Kontrol</th>
+            <th style="padding:5px;border:1px solid #333;">Izin/Sakit/Langgar</th>
+            <th style="padding:5px;border:1px solid #333;">Catatan Pengasuh</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map((r,i)=>`
+            <tr>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${i+1}</td>
+              <td style="padding:4px;border:1px solid #333;">${escapeHtml(r.dayName)}, ${formatDateIndo(r.date)}</td>
+              <td style="padding:4px;border:1px solid #333;">${escapeHtml(r.reporterName)}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${(r.ustadzAttendance||[]).filter(u=>u.status==='Hadir').length}/${(r.ustadzAttendance||[]).length}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${(r.kontrolMalam||[]).filter(k=>k.checked).length}/${(r.kontrolMalam||[]).length}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${(r.izinPulang||[]).length} / ${(r.pulangSakit||[]).length+(r.sakitPondok||[]).length} / ${(r.pelanggaran||[]).length}</td>
+              <td style="padding:4px;border:1px solid #333;">${escapeHtml(r.catatanPengasuh||'-')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      ${buildSignatureFooterHTML()}
+    </div>
+  `;
+  setTimeout(() => window.print(), 200);
+}
+
+function printRekapAbsensiPDF() {
+  const sess = getVisibleActivitySessions();
+  const map = new Map();
+  (state.santri || []).forEach(s => map.set(s.id, { name: s.name, kamar: s.kamar, kelasMadin: s.kelasMadin, H:0, T:0, I:0, S:0, A:0 }));
+  sess.forEach(s => (s.records || []).forEach(r => {
+    if (!map.has(r.santriId)) map.set(r.santriId, { name: r.name, kamar: r.kamar, kelasMadin: r.kelasMadin, H:0, T:0, I:0, S:0, A:0 });
+    const row = map.get(r.santriId);
+    if (row[r.status] !== undefined) row[r.status]++;
+  }));
+  const rows = [...map.values()];
+  const pa = document.getElementById('print-area');
+  pa.innerHTML = `
+    <div style="font-family:Arial,sans-serif;color:#111;font-size:11px;">
+      ${buildKopHeaderHTML()}
+      <div style="text-align:center;font-weight:800;font-size:14px;text-decoration:underline;margin-bottom:4px;">REKAPITULASI ABSENSI KEGIATAN SANTRI</div>
+      <div style="text-align:center;font-size:11px;margin-bottom:12px;">Kegiatan: <b>${escapeHtml(rekapFilter.activity || 'Semua Kegiatan')}</b> • Total Sesi: <b>${sess.length}</b></div>
+      <table style="width:100%;border-collapse:collapse;" border="1">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:5px;border:1px solid #333;">No</th>
+            <th style="padding:5px;border:1px solid #333;text-align:left;">Nama Santri</th>
+            <th style="padding:5px;border:1px solid #333;text-align:left;">Kamar / Madin</th>
+            <th style="padding:5px;border:1px solid #333;">H</th>
+            <th style="padding:5px;border:1px solid #333;">T</th>
+            <th style="padding:5px;border:1px solid #333;">I</th>
+            <th style="padding:5px;border:1px solid #333;">S</th>
+            <th style="padding:5px;border:1px solid #333;">A</th>
+            <th style="padding:5px;border:1px solid #333;">% Hadir</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r,i)=>{
+            const tot = r.H+r.T+r.I+r.S+r.A;
+            const pct = tot ? Math.round(((r.H+r.T)/tot)*100) : 0;
+            return `<tr>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${i+1}</td>
+              <td style="padding:4px;border:1px solid #333;">${escapeHtml(r.name)}</td>
+              <td style="padding:4px;border:1px solid #333;">${escapeHtml(r.kamar)} / ${escapeHtml(r.kelasMadin)}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${r.H}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${r.T}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${r.I}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${r.S}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;">${r.A}</td>
+              <td style="padding:4px;border:1px solid #333;text-align:center;font-weight:700;">${pct}%</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      ${buildSignatureFooterHTML()}
+    </div>
+  `;
+  setTimeout(() => window.print(), 200);
+}
+
+// =========================================================================
+// 12. PAGE: MASTER DATA (KHUSUS KIYAI)
+// =========================================================================
+function renderMasterPage(container) {
+  const tabs = [
+    ['santri', '👨‍🎓 Data Santri & QR'],
+    ['ustadz', '👳 Data Ustadz'],
+    ['ronda', '🌙 Jadwal Piket Ronda'],
+    ['kegiatan', '📌 Daftar Kegiatan'],
+    ['akun', '🔐 Akun Pengurus'],
+    ['backup', '💾 Backup & Restore']
+  ];
+  container.innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="flex flex-wrap border-b border-slate-200 px-4 pt-3 gap-4 overflow-x-auto">
+        ${tabs.map(([id, lbl]) => `
+          <button onclick="masterSubtab='${id}'; renderMasterPage(document.getElementById('main-content'));" class="pb-3 text-xs whitespace-nowrap ${masterSubtab === id ? 'tab-active' : 'text-slate-500 font-semibold'}">${lbl}</button>
+        `).join('')}
+      </div>
+      <div id="master-body" class="p-5"></div>
+    </div>
+  `;
+  const body = document.getElementById('master-body');
+  if (masterSubtab === 'santri') renderMasterSantri(body);
+  else if (masterSubtab === 'ustadz') renderMasterUstadz(body);
+  else if (masterSubtab === 'ronda') renderMasterRonda(body);
+  else if (masterSubtab === 'kegiatan') renderMasterKegiatan(body);
+  else if (masterSubtab === 'akun') renderMasterAkun(body);
+  else if (masterSubtab === 'backup') renderMasterBackup(body);
+}
+
+function renderMasterSantri(el) {
+  el.innerHTML = `
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+      <div class="text-xs text-slate-500">Total <b>${(state.santri||[]).length}</b> santri terdaftar.</div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="openBulkImportSantri()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">📋 Impor Massal (Copy-Paste)</button>
+        <button onclick="openSantriForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Tambah Santri</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold">
+          <tr>
+            <th class="px-3 py-2.5">NIS</th>
+            <th class="px-3 py-2.5">Nama Santri</th>
+            <th class="px-3 py-2.5">Kamar</th>
+            <th class="px-3 py-2.5">Kelas Madin</th>
+            <th class="px-3 py-2.5">Kelas Formal</th>
+            <th class="px-3 py-2.5 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${(state.santri||[]).map(s => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2.5 font-mono text-slate-500">${escapeHtml(s.nis)}</td>
+              <td class="px-3 py-2.5 font-bold text-slate-800">${escapeHtml(s.name)}</td>
+              <td class="px-3 py-2.5">${escapeHtml(s.kamar)}</td>
+              <td class="px-3 py-2.5">${escapeHtml(s.kelasMadin)}</td>
+              <td class="px-3 py-2.5">${escapeHtml(s.kelasFormal)}</td>
+              <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+                <button onclick="showKartuQR('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">Kartu QR</button>
+                <button onclick="openSantriForm('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Edit</button>
+                <button onclick="deleteSantri('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Hapus</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function openSantriForm(id = null) {
+  const s = id ? (state.santri||[]).find(x=>x.id===id) : { nis:'', name:'', kamar:'', kelasMadin:'', kelasFormal:'', wali:'' };
+  openModal(id ? 'Edit Data Santri' : 'Tambah Santri Baru', `
+    <div class="grid sm:grid-cols-2 gap-3 text-xs">
+      <div><label class="font-bold block mb-1">NIS</label><input id="f-s-nis" value="${escapeHtml(s.nis)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Nama Lengkap *</label><input id="f-s-name" value="${escapeHtml(s.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Kamar / Komplek</label><input id="f-s-kamar" value="${escapeHtml(s.kamar)}" placeholder="Misal: Al-Falah 01" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Kelas Madrasah (Madin)</label><input id="f-s-madin" value="${escapeHtml(s.kelasMadin)}" placeholder="Misal: 3 Ulya" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Kelas Formal (MTs/MA/SMP)</label><input id="f-s-formal" value="${escapeHtml(s.kelasFormal)}" placeholder="Misal: XII MA" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Nama Wali &amp; No HP</label><input id="f-s-wali" value="${escapeHtml(s.wali||'')}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">Batal</button>
+    <button onclick="saveSantriForm('${id||''}')" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan</button>
+  `);
+}
+
+async function saveSantriForm(id) {
+  const name = document.getElementById('f-s-name').value.trim();
+  if (!name) return toast('Nama santri wajib diisi!', 'error');
+  const obj = {
+    id: id || uid('s'),
+    nis: document.getElementById('f-s-nis').value.trim() || String(Date.now()).slice(-6),
+    name,
+    kamar: document.getElementById('f-s-kamar').value.trim() || '-',
+    kelasMadin: document.getElementById('f-s-madin').value.trim() || '-',
+    kelasFormal: document.getElementById('f-s-formal').value.trim() || '-',
+    wali: document.getElementById('f-s-wali').value.trim()
+  };
+  if (id) {
+    const idx = state.santri.findIndex(x=>x.id===id);
+    if (idx>=0) state.santri[idx] = obj;
+  } else {
+    state.santri.push(obj);
+  }
+  activityDraft = null;
+  closeModal();
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+async function deleteSantri(id) {
+  if (!confirm('Hapus data santri ini?')) return;
+  state.santri = state.santri.filter(x=>x.id!==id);
+  activityDraft = null;
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+function openBulkImportSantri() {
+  openModal('Impor Massal Data Santri (Copy-Paste)', `
+    <p class="text-xs text-slate-600">Tempel daftar santri (1 baris = 1 santri). Format pisah dengan tanda <code>|</code> atau koma:</p>
+    <div class="p-2.5 rounded-xl bg-slate-100 font-mono text-[11px] text-slate-700">NIS | Nama Santri | Kamar | Kelas Madin | Kelas Formal<br>2026011 | Abdullah Azzam | Al-Falah 03 | 2 Ulya | XI MA</div>
+    <textarea id="bulk-santri-text" rows="7" placeholder="Tempel daftar santri di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono"></textarea>
+  `, `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">Batal</button>
+    <button onclick="runBulkImportSantri()" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Impor Sekarang</button>
+  `);
+}
+
+async function runBulkImportSantri() {
+  const raw = document.getElementById('bulk-santri-text').value.trim();
+  if (!raw) return;
+  const lines = raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  let added = 0;
+  lines.forEach(line => {
+    const parts = line.includes('|') ? line.split('|').map(x=>x.trim()) : line.split(',').map(x=>x.trim());
+    if (parts.length >= 2) {
+      state.santri.push({
+        id: uid('s'),
+        nis: parts[0] || String(Date.now()).slice(-6),
+        name: parts[1],
+        kamar: parts[2] || '-',
+        kelasMadin: parts[3] || '-',
+        kelasFormal: parts[4] || '-',
+        wali: parts[5] || ''
+      });
+      added++;
+    } else if (parts.length === 1 && parts[0]) {
+      state.santri.push({ id: uid('s'), nis: String(Date.now()+added).slice(-6), name: parts[0], kamar: '-', kelasMadin: '-', kelasFormal: '-', wali: '' });
+      added++;
+    }
+  });
+  activityDraft = null;
+  closeModal();
+  await pushFullStateToCloud(false);
+  toast(`${added} santri berhasil diimpor!`, 'success');
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+function showKartuQR(santriId) {
+  const s = state.santri.find(x=>x.id===santriId);
+  if (!s) return;
+  openModal('Kartu Identitas Santri (QR Code)', `
+    <div id="qr-card-preview" class="max-w-sm mx-auto rounded-2xl overflow-hidden border-2 border-emerald-700 shadow-lg bg-white">
+      <div class="bg-emerald-700 text-white p-3.5 flex items-center gap-3">
+        ${state.kop.logo ? `<img src="${state.kop.logo}" class="w-11 h-11 rounded-lg bg-white p-0.5 object-contain"/>` : `<div class="w-11 h-11 rounded-lg bg-white/20 flex items-center justify-center font-extrabold text-xs">PPHM</div>`}
+        <div>
+          <div class="text-[10px] uppercase tracking-wide text-emerald-100">Kartu Santri Resmi</div>
+          <div class="font-extrabold text-xs leading-tight">${escapeHtml(state.kop.line2)}</div>
+        </div>
+      </div>
+      <div class="p-4 flex items-center gap-4">
+        <div id="qrcode-holder" class="p-1.5 bg-white border border-slate-200 rounded-xl shrink-0"></div>
+        <div class="text-xs space-y-1 min-w-0">
+          <div class="font-extrabold text-sm text-slate-900">${escapeHtml(s.name)}</div>
+          <div class="text-slate-500 font-mono">NIS: ${escapeHtml(s.nis)}</div>
+          <div class="text-emerald-700 font-semibold">Kamar: ${escapeHtml(s.kamar)}</div>
+          <div class="text-slate-600">Madin: ${escapeHtml(s.kelasMadin)}</div>
+          <div class="text-slate-600">Formal: ${escapeHtml(s.kelasFormal)}</div>
+        </div>
+      </div>
+    </div>
+  `, `
+    <button onclick="printKartuSantri()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">🖨️ Cetak Kartu</button>
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">Tutup</button>
+  `);
+  setTimeout(() => {
+    const holder = document.getElementById('qrcode-holder');
+    if (holder && typeof QRCode !== 'undefined') {
+      holder.innerHTML = '';
+      new QRCode(holder, { text: `PPHM|${s.nis}|${s.name}`, width: 96, height: 96 });
+    }
+  }, 80);
+}
+
+function printKartuSantri() {
+  const card = document.getElementById('qr-card-preview');
+  if (!card) return;
+  document.getElementById('print-area').innerHTML = `<div style="padding:20px;">${card.outerHTML}</div>`;
+  setTimeout(() => window.print(), 200);
+}
+
+function renderMasterUstadz(el) {
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-xs text-slate-500">Daftar seluruh Ustadz/Guru Madin untuk absensi &amp; jadwal piket ronda (bebas tambah tanpa batas).</div>
+      <button onclick="openUstadzForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Tambah Ustadz</button>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      ${(state.ustadz||[]).map(u => `
+        <div class="p-3.5 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-slate-800">${escapeHtml(u.name)}</div>
+            <div class="text-xs text-emerald-700">${escapeHtml(u.bidang||'-')}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(u.hp||'-')}</div>
+          </div>
+          <div class="flex gap-1">
+            <button onclick="openUstadzForm('${u.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+            <button onclick="deleteUstadz('${u.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">✕</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openUstadzForm(id = null) {
+  const u = id ? state.ustadz.find(x=>x.id===id) : { name:'', bidang:'', hp:'' };
+  openModal(id ? 'Edit Ustadz' : 'Tambah Ustadz / Guru Madin', `
+    <div class="space-y-3 text-xs">
+      <div><label class="font-bold block mb-1">Nama Lengkap Ustadz *</label><input id="f-g-name" value="${escapeHtml(u.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Bidang / Mapel Madin</label><input id="f-g-bidang" value="${escapeHtml(u.bidang||'')}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">No. WhatsApp</label><input id="f-g-hp" value="${escapeHtml(u.hp||'')}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">Batal</button>
+    <button onclick="saveUstadzForm('${id||''}')" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan</button>
+  `);
+}
+
+async function saveUstadzForm(id) {
+  const name = document.getElementById('f-g-name').value.trim();
+  if (!name) return toast('Nama ustadz wajib diisi!', 'error');
+  const obj = { id: id || uid('g'), name, bidang: document.getElementById('f-g-bidang').value.trim(), hp: document.getElementById('f-g-hp').value.trim() };
+  if (id) {
+    const idx = state.ustadz.findIndex(x=>x.id===id);
+    if (idx>=0) state.ustadz[idx] = obj;
+  } else state.ustadz.push(obj);
+  reportDraft = null;
+  closeModal();
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+async function deleteUstadz(id) {
+  if (!confirm('Hapus data ustadz ini?')) return;
+  state.ustadz = state.ustadz.filter(x=>x.id!==id);
+  reportDraft = null;
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+function renderMasterRonda(el) {
+  const days = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Ahad'];
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-xs text-slate-600">Centang petugas piket ronda untuk tiap malam. Daftar akan muncul otomatis di Form Laporan Harian sesuai harinya.</div>
+      <button onclick="saveRondaSchedule()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">💾 Simpan Jadwal Ronda</button>
+    </div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${days.map(day => {
+        const assigned = state.rondaSchedule[day] || [];
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50">
+            <div class="font-extrabold text-sm text-indigo-900 mb-2">🌙 Malam ${day}</div>
+            <div class="space-y-1.5">
+              ${(state.ustadz||[]).map(u => `
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" ${assigned.includes(u.id) ? 'checked' : ''} onchange="toggleRondaAssign('${day}','${u.id}',this.checked)" class="accent-indigo-600 rounded" />
+                  <span>${escapeHtml(u.name)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function toggleRondaAssign(day, uId, checked) {
+  if (!Array.isArray(state.rondaSchedule[day])) state.rondaSchedule[day] = [];
+  if (checked && !state.rondaSchedule[day].includes(uId)) state.rondaSchedule[day].push(uId);
+  if (!checked) state.rondaSchedule[day] = state.rondaSchedule[day].filter(x => x !== uId);
+}
+
+async function saveRondaSchedule() {
+  reportDraft = null;
+  await pushFullStateToCloud(false);
+  toast('Jadwal piket ronda berhasil disimpan!', 'success');
+}
+
+function renderMasterKegiatan(el) {
+  el.innerHTML = `
+    <div class="flex gap-2 mb-4 max-w-md">
+      <input id="new-act-name" type="text" placeholder="Nama kegiatan rutin baru..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+      <button onclick="addKegiatan()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Tambah</button>
+    </div>
+    <div class="space-y-2 max-w-md">
+      ${(state.activities||[]).map((a, i) => `
+        <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 text-xs font-bold">
+          <span>📌 ${escapeHtml(a)}</span>
+          <button onclick="removeKegiatan(${i})" class="text-rose-600 hover:underline">Hapus</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function addKegiatan() {
+  const val = document.getElementById('new-act-name').value.trim();
+  if (!val) return;
+  state.activities.push(val);
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+async function removeKegiatan(idx) {
+  state.activities.splice(idx, 1);
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+function renderMasterAkun(el) {
+  el.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-xs text-slate-600">Tambah akun login Pengurus / Ustadz sebanyak mungkin. Pengurus hanya dapat melihat laporannya sendiri.</div>
+      <button onclick="openAkunForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Tambah Akun Baru</button>
+    </div>
+    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px] font-bold">
+          <tr><th class="px-3 py-2.5">Nama Lengkap</th><th class="px-3 py-2.5">Username</th><th class="px-3 py-2.5">Password</th><th class="px-3 py-2.5">Hak Akses</th><th class="px-3 py-2.5 text-right">Aksi</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${(state.users||[]).map(u => `
+            <tr>
+              <td class="px-3 py-2.5 font-bold">${escapeHtml(u.name)}</td>
+              <td class="px-3 py-2.5 font-mono">${escapeHtml(u.username)}</td>
+              <td class="px-3 py-2.5 font-mono text-slate-400">${escapeHtml(u.password)}</td>
+              <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.role === 'kiyai' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${u.role === 'kiyai' ? '👑 Admin Kiyai' : '🛡️ Pengurus'}</span></td>
+              <td class="px-3 py-2.5 text-right space-x-1">
+                <button onclick="openAkunForm('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 font-bold">Edit</button>
+                ${u.id !== currentUser.id ? `<button onclick="deleteAkun('${u.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold">Hapus</button>` : ''}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function openAkunForm(id = null) {
+  const u = id ? state.users.find(x=>x.id===id) : { name:'', username:'', password:'', role:'pengurus' };
+  openModal(id ? 'Edit Akun Login' : 'Tambah Akun Pengurus Baru', `
+    <div class="space-y-3 text-xs">
+      <div><label class="font-bold block mb-1">Nama Lengkap *</label><input id="f-u-name" value="${escapeHtml(u.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Username Login *</label><input id="f-u-uname" value="${escapeHtml(u.username)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Password *</label><input id="f-u-pwd" value="${escapeHtml(u.password)}" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+      <div><label class="font-bold block mb-1">Tingkatan / Role</label>
+        <select id="f-u-role" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          <option value="pengurus" ${u.role==='pengurus'?'selected':''}>Pengurus Pondok (Input &amp; Rekap Pribadi)</option>
+          <option value="kiyai" ${u.role==='kiyai'?'selected':''}>Admin Kiyai (Akses Penuh Semua Fitur)</option>
+        </select>
+      </div>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-bold">Batal</button>
+    <button onclick="saveAkunForm('${id||''}')" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan Akun</button>
+  `);
+}
+
+async function saveAkunForm(id) {
+  const name = document.getElementById('f-u-name').value.trim();
+  const username = document.getElementById('f-u-uname').value.trim();
+  const password = document.getElementById('f-u-pwd').value.trim();
+  const role = document.getElementById('f-u-role').value;
+  if (!name || !username || !password) return toast('Semua kolom akun wajib diisi!', 'error');
+  const dup = state.users.find(x => x.username.toLowerCase() === username.toLowerCase() && x.id !== id);
+  if (dup) return toast('Username tersebut sudah digunakan!', 'error');
+  const obj = { id: id || uid('u'), name, username, password, role };
+  if (id) {
+    const idx = state.users.findIndex(x=>x.id===id);
+    if (idx>=0) state.users[idx] = obj;
+  } else state.users.push(obj);
+  closeModal();
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+async function deleteAkun(id) {
+  if (!confirm('Hapus akun login ini?')) return;
+  state.users = state.users.filter(x=>x.id!==id);
+  await pushFullStateToCloud(false);
+  renderMasterPage(document.getElementById('main-content'));
+}
+
+function renderMasterBackup(el) {
+  el.innerHTML = `
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="p-4 rounded-2xl border border-slate-200 space-y-2">
+        <div class="font-bold text-sm text-slate-800">📥 Unduh Cadangan Data (.JSON)</div>
+        <p class="text-xs text-slate-500">Simpan seluruh data santri, ustadz, laporan harian, dan kop surat ke dalam satu file cadangan.</p>
+        <button onclick="downloadBackupJSON()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Unduh Backup JSON</button>
+      </div>
+      <div class="p-4 rounded-2xl border border-slate-200 space-y-2">
+        <div class="font-bold text-sm text-slate-800">📤 Pulihkan Data (.JSON)</div>
+        <p class="text-xs text-slate-500">Impor kembali file cadangan JSON yang sebelumnya pernah Anda unduh.</p>
+        <label class="inline-block cursor-pointer px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">
+          Pilih File JSON
+          <input type="file" accept=".json" class="hidden" onchange="restoreBackupJSON(event)" />
+        </label>
+      </div>
+    </div>
+  `;
+}
+
+function downloadBackupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Backup_PPHM_${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function restoreBackupJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.users || !parsed.santri) throw new Error('Format file backup tidak valid');
+      state = parsed;
+      await pushFullStateToCloud(false);
+      toast('Data berhasil dipulihkan!', 'success');
+      renderApp();
+    } catch (err) {
+      toast('Gagal restore: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// =========================================================================
+// 13. PAGE: PENGATURAN KOP SURAT & TTD KIYAI (LIVE PREVIEW A4)
+// =========================================================================
+function renderKopPage(container) {
+  const k = state.kop;
+  container.innerHTML = `
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+      <!-- FORM PENGATURAN -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+        <h3 class="font-extrabold text-sm text-slate-800 border-b border-slate-100 pb-2">Pengaturan Kop Surat, Logo &amp; TTD Kiyai</h3>
+
+        <div class="grid sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-700">Logo Pondok (PPHM)</div>
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Upload Logo<input type="file" accept="image/*" class="hidden" onchange="uploadKopImg(event,'logo')"/></label>
+              ${k.logo ? `<button onclick="state.kop.logo=''; refreshKopPreview();" class="text-rose-600 font-bold">Hapus</button>` : ''}
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-700">Stempel Pondok (Opsional)</div>
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Upload Stempel<input type="file" accept="image/*" class="hidden" onchange="uploadKopImg(event,'stempel')"/></label>
+              ${k.stempel ? `<button onclick="state.kop.stempel=''; refreshKopPreview();" class="text-rose-600 font-bold">Hapus</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div><label class="font-bold block mb-1">Kop Baris 1 (Nama Yayasan)</label><input value="${escapeHtml(k.line1)}" oninput="state.kop.line1=this.value; refreshKopPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+          <div><label class="font-bold block mb-1">Kop Baris 2 (Nama Pondok Utama)</label><input value="${escapeHtml(k.line2)}" oninput="state.kop.line2=this.value; refreshKopPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"/></div>
+          <div><label class="font-bold block mb-1">Kop Baris 3 (Alamat &amp; Kontak)</label><input value="${escapeHtml(k.line3)}" oninput="state.kop.line3=this.value; refreshKopPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300"/></div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3 text-xs">
+          <div class="font-extrabold text-amber-900">🖋️ Tanda Tangan Pengasuh (Kiyai)</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold">Upload Foto TTD Kiyai<input type="file" accept="image/*" class="hidden" onchange="uploadKopImg(event,'ttdKiyai')"/></label>
+            ${k.ttdKiyai ? `<button onclick="state.kop.ttdKiyai=''; refreshKopPreview();" class="text-rose-600 font-bold">Hapus TTD</button>` : ''}
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${k.ttdWhiteBg ? 'checked' : ''} onchange="state.kop.ttdWhiteBg=this.checked; refreshKopPreview();" class="accent-emerald-600" />
+            <span><b>Samarkan Latar Putih TTD</b> (otomatis transparan jika foto dari kertas putih)</span>
+          </label>
+          <div>
+            <label class="font-bold block mb-1">Ukuran TTD: <span id="ttd-size-val">${k.ttdSize}px</span></label>
+            <input type="range" min="48" max="140" value="${k.ttdSize}" oninput="state.kop.ttdSize=Number(this.value); document.getElementById('ttd-size-val').textContent=this.value+'px'; refreshKopPreview();" class="w-full accent-emerald-600" />
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2.5">
+            <div><label class="font-bold block mb-1">Nama Lengkap Kiyai</label><input value="${escapeHtml(k.kiyaiName)}" oninput="state.kop.kiyaiName=this.value; refreshKopPreview();" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+            <div><label class="font-bold block mb-1">Jabatan</label><input value="${escapeHtml(k.kiyaiTitle)}" oninput="state.kop.kiyaiTitle=this.value; refreshKopPreview();" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+            <div><label class="font-bold block mb-1">Kota Penandatanganan</label><input value="${escapeHtml(k.city)}" oninput="state.kop.city=this.value; refreshKopPreview();" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white"/></div>
+            <label class="flex items-center gap-2 cursor-pointer pt-4">
+              <input type="checkbox" ${k.showPetugasTtd ? 'checked' : ''} onchange="state.kop.showPetugasTtd=this.checked; refreshKopPreview();" class="accent-emerald-600" />
+              <span>Tampilkan TTD Petugas (Kiri)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button onclick="saveKopSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md">💾 Simpan Pengaturan Kop &amp; TTD</button>
+          <button onclick="switchPage('rekap')" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">🖨️ Buka Rekap &amp; Tes PDF</button>
+        </div>
+      </div>
+
+      <!-- LIVE PREVIEW A4 -->
+      <div class="bg-slate-200/80 rounded-2xl p-4 border border-slate-300">
+        <div class="text-xs font-bold text-slate-600 mb-2 text-center">📄 Live Preview Kertas A4 (Otomatis Update)</div>
+        <div id="kop-live-preview" class="bg-white shadow-xl rounded-lg p-6 text-slate-900 min-h-[420px]"></div>
+      </div>
+    </div>
+  `;
+  refreshKopPreview();
+}
+
+function refreshKopPreview() {
+  const box = document.getElementById('kop-live-preview');
+  if (!box) return;
+  box.innerHTML = `
+    <div style="font-family:Arial,sans-serif;">
+      ${buildKopHeaderHTML()}
+      <div style="text-align:center;font-weight:800;font-size:13px;text-decoration:underline;margin:12px 0;">CONTOH LAPORAN RESMI PPHM</div>
+      <div style="font-size:11px;color:#555;border:1px dashed #cbd5e1;padding:18px;text-align:center;border-radius:8px;">
+        [ Isi Tabel Laporan Harian / Rekap Absensi Kegiatan Akan Muncul Di Sini ]
+      </div>
+      ${buildSignatureFooterHTML('Ust. Ahmad Fauzi')}
+    </div>
+  `;
+}
+
+async function uploadKopImg(ev, field) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  showLoading('Memproses Gambar...', 'Mengompresi gambar untuk kop & TTD');
+  try {
+    const dataUrl = await compressImageFile(file, 500, 0.85);
+    state.kop[field] = dataUrl;
+    renderKopPage(document.getElementById('main-content'));
+  } catch (e) {
+    toast('Gagal memproses gambar.', 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function saveKopSettings() {
+  await pushFullStateToCloud(false);
+  renderApp();
+  toast('Pengaturan Kop Surat & TTD Kiyai berhasil disimpan!', 'success');
+}
+
+// =========================================================================
+// 14. PAGE: DATABASE ONLINE (CLOUD — GOOGLE SHEETS & DRIVE)
+// =========================================================================
+function renderCloudPage(container) {
+  const active = Boolean(cloudUrl && cloudUrl.trim());
+  const baseWebUrl = window.location.href.split('?')[0];
+  const autoLoginLink = active ? `${baseWebUrl}?cloud=${encodeURIComponent(cloudUrl)}` : '';
+
+  container.innerHTML = `
+    <div class="grid lg:grid-cols-2 gap-6 items-start">
+      <div class="space-y-5">
+        <!-- STATUS & FORM URL -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-slate-800">☁️ Koneksi Google Sheets &amp; Google Drive</h3>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${active ? '🟢 Terhubung Cloud' : '🟡 Mode Offline Lokal'}</span>
+          </div>
+          <p class="text-xs text-slate-600">Sambungkan aplikasi ini ke Google Sheets gratis agar semua pengurus bisa login dari HP masing-masing dan laporannya langsung masuk ke HP Kiyai secara otomatis.</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">URL Aplikasi Web Google Apps Script</label>
+            <input id="cloud-url-input" type="url" value="${escapeHtml(cloudUrl)}" placeholder="https://script.google.com/macros/s/...../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="testAndSaveCloudUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">🔗 Tes Koneksi &amp; Simpan</button>
+            ${active ? `
+              <button onclick="pushFullStateToCloud(false)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">⬆️ Kirim Data Lokal ke Cloud (Migrasi 1 Klik)</button>
+              <button onclick="syncFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ Tarik Data Cloud</button>
+              <button onclick="disconnectCloud()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Putuskan</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- LINK LOGIN OTOMATIS WA PENGURUS -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-extrabold text-sm text-slate-800">📲 Link Login Otomatis Untuk Grup WA Pengurus</h3>
+          <p class="text-xs text-slate-600">Setelah aplikasi di-upload ke Netlify &amp; tersambung ke Cloud, bagikan link ini ke grup WA pengurus agar HP mereka langsung terhubung tanpa perlu setting apa pun.</p>
+          ${active ? `
+            <input id="wa-auto-link" readonly value="${escapeHtml(autoLoginLink)}" class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-700" />
+            <div class="flex flex-wrap gap-2">
+              <button onclick="copyTextValue('wa-auto-link', 'Link Login Otomatis disalin!')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">📋 Salin Link</button>
+              <a target="_blank" href="https://wa.me/?text=${encodeURIComponent('Assalamu'alaikum pengurus PPHM. Silakan buka link berikut untuk login & mengisi Absensi / Laporan Harian Pondok:\n\n' + autoLoginLink)}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">💬 Bagikan ke WhatsApp</a>
+            </div>
+            ${baseWebUrl.startsWith('file://') ? `<p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200"><b>Catatan:</b> Saat ini Anda membuka file langsung dari laptop (<code>file://</code>). Upload dulu folder <b>absensi-pphm</b> ke Netlify Drop agar link di atas menjadi alamat internet (<code>https://...netlify.app</code>) yang bisa dibuka dari HP pengurus.</p>` : ''}
+          ` : `<div class="text-xs text-slate-400 italic">Sambungkan URL Google Apps Script terlebih dahulu untuk membuat Link Login Otomatis.</div>`}
+        </div>
+
+        <!-- PANDUAN 4 LANGKAH -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-2 text-xs text-emerald-950">
+          <h4 class="font-extrabold text-sm">📌 Panduan Singkat 4 Langkah (Gratis 100%)</h4>
+          <ol class="list-decimal ml-4 space-y-1.5">
+            <li>Buka <a href="https://sheets.new" target="_blank" class="underline font-bold">sheets.new</a> untuk membuat Google Sheets baru, lalu klik menu <b>Ekstensi → Apps Script</b>.</li>
+            <li>Klik tombol <b>Salin Semua Kode</b> di sebelah kanan, hapus kode bawaan di Apps Script, tempel kode ini, lalu simpan (Ctrl+S).</li>
+            <li>Klik <b>Terapkan (Deploy) → Deployment baru → Jenis: Aplikasi Web</b>. Pastikan <i>Yang memiliki akses</i> dipilih <b>Siapa saja (Anyone)</b>, lalu klik Terapkan &amp; salin URL-nya.</li>
+            <li>Tempel URL tersebut di kolom atas, klik <b>Tes Koneksi &amp; Simpan</b>, lalu klik <b>Kirim Data Lokal ke Cloud</b>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- PANEL CODE.GS -->
+      <div class="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden border border-slate-700 shadow-lg">
+        <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-xs text-emerald-400">Code.gs — Server Google Sheets &amp; Drive</div>
+            <div class="text-[11px] text-slate-400">Tempel seluruh kode ini di Google Apps Script</div>
+          </div>
+          <button onclick="copyCodeGS()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">📋 Salin Semua Kode</button>
+        </div>
+        <pre id="code-gs-box" class="p-4 text-[11px] font-mono overflow-auto max-h-[540px] leading-relaxed text-emerald-100/90">${escapeHtml(CODE_GS_SOURCE)}</pre>
+      </div>
+    </div>
+  `;
+}
+
+async function testAndSaveCloudUrl() {
+  const input = document.getElementById('cloud-url-input').value.trim();
+  if (!input || !input.startsWith('http')) {
+    return toast('Masukkan URL Aplikasi Web Google Apps Script yang valid!', 'error');
+  }
+  showLoading('Menguji Koneksi Cloud...', 'Menghubungi Google Apps Script Anda');
+  try {
+    const res = await cloudGet('ping', input);
+    cloudUrl = input;
+    localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+    updateCloudBadges();
+    toast(res.message || 'Berhasil terhubung ke Google Sheets!', 'success');
+    renderCloudPage(document.getElementById('main-content'));
+  } catch (err) {
+    toast('Koneksi gagal! Pastikan Deployment Apps Script aksesnya "Siapa saja (Anyone)". Error: ' + err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function disconnectCloud() {
+  if (!confirm('Putuskan koneksi Cloud dan kembali ke Mode Offline Lokal?')) return;
+  cloudUrl = '';
+  localStorage.removeItem(CLOUD_URL_KEY);
+  updateCloudBadges();
+  renderCloudPage(document.getElementById('main-content'));
+  toast('Koneksi Cloud diputus. Aplikasi berjalan dalam Mode Offline Lokal.', 'info');
+}
+
+function copyCodeGS() {
+  navigator.clipboard.writeText(CODE_GS_SOURCE).then(() => {
+    toast('Kode server Code.gs berhasil disalin! Tinggal paste di Google Apps Script.', 'success');
+  }).catch(() => toast('Gagal menyalin otomatis, silakan blok manual teks kode.', 'warn'));
+}
+
+function copyTextValue(elId, msg) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  navigator.clipboard.writeText(el.value).then(() => toast(msg, 'success'));
+}
+
+// =========================================================================
+// 15. INITIALIZATION
+// =========================================================================
+(async function init() {
+  updateCloudBadges();
+  if (state.kop && state.kop.logo) {
+    const lw = document.getElementById('login-logo-wrap');
+    if (lw) lw.innerHTML = `<img src="${state.kop.logo}" class="w-full h-full object-contain bg-white p-1"/>`;
+  }
+  await checkUrlCloudParam();
+
+  const savedUid = localStorage.getItem(SESSION_KEY);
+  if (savedUid) {
+    const found = (state.users || []).find(u => u.id === savedUid);
+    if (found) {
+      currentUser = found;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderApp();
+    }
+  }
+})();
+</script>
+</body>
+</html>
